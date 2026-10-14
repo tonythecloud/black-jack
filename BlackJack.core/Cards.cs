@@ -1,3 +1,9 @@
+/*
+Author: Anthony Figueroa 
+Class: Cards.cs
+Purpose: Class file for Card creation in Black Jack game
+*/
+
 public enum Suit
 {
     Clubs,
@@ -28,12 +34,20 @@ public class Card
     public Suit Suit { get; }
     public Rank Rank { get; }
 
+    /// <summary>
+    /// Creates a card with the specified suit and rank.
+    /// </summary>
+
     public Card(Suit suit, Rank rank)
     {
         Suit = suit;
         Rank = rank;
     }
 
+    /// <summary>
+    /// Returns blackjack value of card
+    /// </summary>
+    /// <returns>The card's value, with an ace counted as 11.</returns>
     public int GetBlackjackValue()
     {
         if (Rank == Rank.Jack ||
