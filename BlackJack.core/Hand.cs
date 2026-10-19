@@ -42,11 +42,11 @@ public class Hand
         int value = 0; 
         foreach (Card card in Cards)
         {
-            if (card.GetBlackJackValue() == 11)
+            if (card.GetBlackjackValue() == 11)
             {
                 aces ++; 
             }
-        value += card.GetBlackJackValue();
+        value += card.GetBlackjackValue();
         }
         while (value > 21 && aces > 0)
         {
