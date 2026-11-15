@@ -4,6 +4,9 @@ Class: Cards.cs
 Purpose: Class file for Card creation in Black Jack game
 */
 
+/// <summary>
+/// Suits available in a standard deck.
+/// </summary>
 public enum Suit
 {
     Clubs,
@@ -12,6 +15,9 @@ public enum Suit
     Spades
 }
 
+/// <summary>
+/// Ranks available in a standard deck, with their numeric card values.
+/// </summary>
 public enum Rank
 {
     Two = 2,
@@ -29,15 +35,15 @@ public enum Rank
     Ace = 14
 }
 
+/// <summary>
+/// Represents a playing card.
+/// </summary>
 public class Card
 {
     public Suit Suit { get; }
     public Rank Rank { get; }
 
-    /// <summary>
-    /// Creates a card with the specified suit and rank.
-    /// </summary>
-
+    /// <summary>Creates a card with the specified suit and rank.</summary>
     public Card(Suit suit, Rank rank)
     {
         Suit = suit;
@@ -45,9 +51,9 @@ public class Card
     }
 
     /// <summary>
-    /// Returns blackjack value of card
+    /// Gets the blackjack value of the card. An ace is initially counted as 11.
     /// </summary>
-    /// <returns>The card's value, with an ace counted as 11.</returns>
+    /// <returns>The card's blackjack value.</returns>
     public int GetBlackjackValue()
     {
         if (Rank == Rank.Jack ||

@@ -4,55 +4,78 @@ Class: Hand.cs
 Purpose: Hand class for player's hand infomation 
          through the round
 */
+using System;
+using System.Collections.Generic;
+
 public class Hand
 {
-    public List<Card> Cards { get; } = []; 
+    public List<Card> Cards { get; } = [];
 
-/// <summary>
-/// Create hand based on deck
-/// </summary>
-/// <param name="deck"></param>
-    public Hand(Deck deck)
+    /// <summary>
+    /// Creates an empty hand.
+    /// </summary>
+    public Hand()
     {
-        int n = 2; // draw 2 cards as per BlackJack rules
-        for (int i = 0; i < n; i++)
-        {
-            Cards.Add(deck.DrawCard());
-        }
-
     }
 
-/// <summary>
-/// Draws card from given deck
-/// </summary>
-/// <param name="deck">Deck from where to draw card</param>
-    public void DrawCard(Deck deck)
+    /// <summary>
+    /// Creates a hand by drawing its initial two cards from the deck.
+    /// </summary>
+    /// <param name="deck">Deck to draw the hand's cards from.</param>
+    public Hand(Deck deck)
     {
+        if (deck is null)
+        {
+            throw new ArgumentNullException(nameof(deck));
+        }
+
+        if (deck.Cards.Count < 2)
+        {
+            throw new InvalidOperationException("A new hand requires at least two cards in the deck.");
+        }
+
+        Cards.Add(deck.DrawCard());
         Cards.Add(deck.DrawCard());
     }
 
-/// <summary>
-/// Get the value of current hand based off blackjack
-/// NOTE: Aces count as 1 or 11 depending on hand value
-/// </summary>
-/// <returns>Value of hand in blackjack</returns>
+    /// <summary>
+    /// Draws a card from the specified deck.
+    /// </summary>
+    /// <param name="deck">Deck to draw the card from.</param>
+    public void DrawCard(Deck deck)
+    {
+        if (deck is null)
+        {
+            throw new ArgumentNullException(nameof(deck));
+        }
+
+        Cards.Add(deck.DrawCard());
+    }
+
+    /// <summary>
+    /// Gets the blackjack value of the hand, counting aces as 1 when needed.
+    /// </summary>
+    /// <returns>The hand's blackjack value.</returns>
     public int GetBlackJackValue()
     {
-        int aces = 0; 
-        int value = 0; 
+        int aces = 0;
+        int value = 0;
         foreach (Card card in Cards)
         {
             if (card.GetBlackjackValue() == 11)
             {
-                aces ++; 
+                aces++;
             }
-        value += card.GetBlackjackValue();
+
+            value += card.GetBlackjackValue();
         }
+
         while (value > 21 && aces > 0)
         {
-            value -= 10; 
-            aces --; 
+            value -= 10;
+            aces--;
         }
-        return value; 
+
+        return value;
     }
 }

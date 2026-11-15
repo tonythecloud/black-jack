@@ -1,15 +1,18 @@
 /*
 Author: Anthony Figueroa 
-Class: Cards.cs
+Class: Deck.cs
 Purpose: Deck Class field for making decks with their properties
 
 */
+using System;
+using System.Collections.Generic;
+
 public class Deck
 {
     public List<Card> Cards { get; } = [];
 
     /// <summary>
-    /// Creates UNSHUFFLED deck of 52 cards 
+    /// Creates an unshuffled standard deck of 52 cards.
     /// </summary>
     public Deck()
     {
@@ -21,8 +24,9 @@ public class Deck
             }
         }
     }
+
     /// <summary>
-    /// Shuffles deck at random
+    /// Shuffles the cards in the deck.
     /// </summary>
     public void Shuffle()
     {
@@ -32,10 +36,11 @@ public class Deck
             (Cards[i], Cards[j]) = (Cards[j], Cards[i]);
         }
     }
+
     /// <summary>
-    /// Draws top card of the deck and removes it from deck
+    /// Draws the top card of the deck and removes it from the deck.
     /// </summary>
-    /// <returns>Top card of deck</returns>
+    /// <returns>The top card of the deck.</returns>
     public Card DrawCard()
     {
         if (Cards.Count == 0)
@@ -43,9 +48,8 @@ public class Deck
             throw new InvalidOperationException("Cannot draw a card from an empty deck.");
         }
 
-        Card lastCard = Cards[^1]; 
+        Card lastCard = Cards[^1];
         Cards.RemoveAt(Cards.Count - 1);
-        return lastCard; 
+        return lastCard;
     }
-    
 }
