@@ -1,0 +1,15 @@
+/home/tonyfig/Projects/Datacomm/bin/Debug/net10.0/Datacomm
+/home/tonyfig/Projects/Datacomm/bin/Debug/net10.0/Datacomm.deps.json
+/home/tonyfig/Projects/Datacomm/bin/Debug/net10.0/Datacomm.runtimeconfig.json
+/home/tonyfig/Projects/Datacomm/bin/Debug/net10.0/Datacomm.dll
+/home/tonyfig/Projects/Datacomm/bin/Debug/net10.0/Datacomm.pdb
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/Datacomm.GeneratedMSBuildEditorConfig.editorconfig
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/Datacomm.AssemblyInfoInputs.cache
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/Datacomm.AssemblyInfo.cs
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/Datacomm.csproj.CoreCompileInputs.cache
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/Datacomm.sourcelink.json
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/Datacomm.dll
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/refint/Datacomm.dll
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/Datacomm.pdb
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/Datacomm.genruntimeconfig.cache
+/home/tonyfig/Projects/Datacomm/obj/Debug/net10.0/ref/Datacomm.dll
