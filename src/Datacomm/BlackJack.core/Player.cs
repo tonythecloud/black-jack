@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Holds a player's identity, bankroll, and hands for round testing.
+/// Holds a player's identity, integer bankroll, and hands.
 /// </summary>
 public class Player
 {
@@ -11,7 +11,7 @@ public class Player
     private readonly List<Hand> _hands = [];
 
     public string Name { get; }
-    public decimal Money { get; }
+    public int Money { get; private set; }
     public IReadOnlyList<Hand> Hands => _hands;
 
     /// <summary>
@@ -19,10 +19,36 @@ public class Player
     /// </summary>
     /// <param name="name">Player's name.</param>
     /// <param name="startingMoney">Player's starting bankroll.</param>
-    public Player(string name, decimal startingMoney)
+    public Player(string name, int startingMoney)
     {
+        if (startingMoney < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startingMoney), "Starting money cannot be negative.");
+        }
+
         Name = name;
         Money = startingMoney;
+    }
+
+    /// <summary>
+    /// Deducts and returns a valid bet.
+    /// </summary>
+    /// <param name="amount">Positive amount no greater than the player's bankroll.</param>
+    /// <returns>The amount deducted from the player's bankroll.</returns>
+    public int Bet(int amount)
+    {
+        if (amount <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "A bet must be greater than zero.");
+        }
+
+        if (amount > Money)
+        {
+            throw new InvalidOperationException("A bet cannot exceed the player's available money.");
+        }
+
+        Money -= amount;
+        return amount;
     }
 
     /// <summary>
