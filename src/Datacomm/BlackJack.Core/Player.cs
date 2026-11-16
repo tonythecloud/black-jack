@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+// Represents a blackjack player with bankroll, betting, and hand management.
+// This class was created by Anthony Figueroa.
 /// <summary>
 /// Holds a player's identity, integer bankroll, and hands.
 /// </summary>
@@ -49,6 +51,20 @@ public class Player
 
         Money -= amount;
         return amount;
+    }
+
+    /// <summary>
+    /// Adds a positive payout to the player's bankroll.
+    /// </summary>
+    /// <param name="amount">Amount to add to the bankroll.</param>
+    public void CollectWinnings(int amount)
+    {
+        if (amount <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amount), "Winnings must be greater than zero.");
+        }
+
+        Money = checked(Money + amount);
     }
 
     /// <summary>

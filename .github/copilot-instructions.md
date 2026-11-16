@@ -2,58 +2,52 @@
 
 ## Project overview
 
-This repository is a small C# blackjack domain-model project for a Datacomm class assignment. The README describes it as a blackjack application and notes that Jorge, Eysen, and Anthony are the integrators of the app.
+This repository is a small C# blackjack domain-model project for a Datacomm class assignment. The implementation is intentionally simple: it is a model-first blackjack engine with plain C# classes and enums, not a layered app with controllers, services, or UI abstraction.
 
-The project is intentionally simple and is not organized as a large application with controllers, services, or a UI layer. The core behavior lives in the model classes under `BlackJack.core/`:
+The actual game logic lives in `src/Datacomm/BlackJack.core/`:
 
-- `Card` + `Suit`/`Rank`: represents a single card and its blackjack value logic.
-- `Deck`: creates a full 52-card deck, shuffles it, and draws cards from the top.
-- `Hand`: represents a player/dealer hand and computes the hand total while converting aces appropriately.
-- `Player`: tracks the player's name, bankroll, and hand state.
-- `Dealer`: currently a placeholder for dealer-related logic; keep additions aligned with the same simple domain-model style.
+- `Cards.cs`: `Suit`, `Rank`, and `Card` values; blackjack value logic lives here (`GetBlackjackValue`).
+- `Deck.cs`: creates a standard 52-card deck, shuffles it, and draws from the top of the deck by removing the last item.
+- `Hand.cs`: maintains a hand's cards and computes the total while adjusting aces as needed.
+- `Player.cs`: bankroll, betting, and split-hand state; this is where the player-facing game state is modeled.
+- `Dealer.cs`: owns the dealer deck and round lifecycle (`StartRound`, `EndRound`).
+- `BlackJackGame.cs`: coordinates the current round, player bet placement, and pot tracking.
 
-The big-picture design is a single, self-contained game model rather than a layered architecture. Future changes should fit that style unless the repository grows into a larger application structure.
+The README also notes a planned Godot integration, but the current implementation is still the domain-model core. Keep future changes aligned with that model-first style unless the project grows beyond this assignment.
 
 ## Build, test, and lint commands
 
-This repository does not currently contain a `.sln`, `.csproj`, test project, or lint configuration. There are no checked-in build/test/lint commands to run from the repository root at the moment.
+This repo does have a .NET test project and app project, so use the standard .NET commands instead of inventing repo-specific scripts.
 
-If a .NET project is added later, the standard commands are:
+- Build the app: `dotnet build src/Datacomm/Datacomm.csproj`
+- Run all tests: `dotnet test tests/Blackjack.Core.Tests/Blackjack.Core.Tests.csproj`
+- Run a single test by name: `dotnet test tests/Blackjack.Core.Tests/Blackjack.Core.Tests.csproj --filter "Name~Deck"`
+- Run a single test class or fully qualified name: `dotnet test tests/Blackjack.Core.Tests/Blackjack.Core.Tests.csproj --filter "FullyQualifiedName~Blackjack.Core.Tests.DeckTests"`
 
-- Build: `dotnet build`
-- Run all tests: `dotnet test`
-- Run one test by name: `dotnet test --filter "Name~<TestName>"`
-- Run one test in a specific project: `dotnet test path/to/Project.Tests.csproj --filter "Name~<TestName>"`
+There is no separate lint configuration in this repo at the moment, so do not add extra tooling unless the project explicitly gains a lint setup.
 
-If no `.csproj` exists, do not invent project-specific scripts or tooling; the repo currently has no formal build/test pipeline to validate against.
+## High-level architecture
 
-## High-level architecture and coding patterns
-
-- This project is a domain-model exercise, not a framework application. Keep changes centered on game logic and entity behavior rather than introducing unrelated infrastructure.
-- Game state is represented with plain C# classes and enums, not database models or service layers.
-- `Suit` and `Rank` are strongly typed enums, which is the repository's established pattern for card identity and value.
-- `Deck` is the source of truth for the card pool. Newly created decks are unshuffled and contain all 52 standard cards.
-- `Hand` owns card collection logic and computes blackjack totals with Ace adjustment logic. This is the main rules engine in the project.
-- `Player` is responsible for bankroll and hand progression, including betting flow and split/double-down-related state.
-- Keep naming aligned with the existing domain vocabulary (`Deck`, `Hand`, `DrawCard`, `GetBlackjackValue`, `GetBlackJackValue`) instead of introducing unrelated naming conventions.
+- The repo is centered on a single model, not an application framework. Game state is kept in in-memory C# objects rather than databases, repositories, or service layers.
+- `Deck` is the canonical card source. New decks are unshuffled and contain all 52 standard cards.
+- `Hand` is the main rules engine for blackjack totals and ace conversion. Most scoring logic should stay near this class.
+- `Player` and `Dealer` model round state around the deck and hand rules rather than introducing separate managers or controllers.
+- `BlackJackGame` is the coordinator for bet placement and current round flow, but it does not replace the core model classes.
+- The project is intentionally small and educational. Keep changes focused on rules and domain state instead of broad architecture changes.
 
 ## Key conventions specific to this codebase
 
-- Prefer straightforward C# object modeling over abstraction layers or dependency injection patterns.
-- Use mutable `List<T>` collections for deck and hand state; this codebase currently models game state as simple in-memory objects.
-- Preserve the existing domain vocabulary and class responsibilities instead of splitting logic across unrelated files.
-- Card value logic should stay close to the card/hand classes rather than being pushed into a separate utility or service.
-- `Deck.DrawCard()` removes the last card from the list to model drawing from the top of the deck.
-- `Hand` creation deals two cards immediately because blackjack hands begin with two cards.
-- Keep additions educational and assignment-friendly: small domain logic changes are preferred over large architectural rewrites.
+- Preserve the repository's naming conventions and folder casing, especially `BlackJack.core`.
+- Keep logic local to the model classes that own the concept. Do not move blackjack rules into unrelated utility classes or UI-layer code.
+- Prefer simple `List<T>` collections and mutable in-memory state; this project does not use dependency injection, repositories, or complex persistence.
+- Keep enum-based card identity (`Suit`, `Rank`) and value behavior close to `Card` and `Hand`.
+- `Deck.DrawCard()` removes the last card from the list to represent drawing from the top of the deck.
+- `Hand` instances are created with two cards immediately upon construction from a `Deck`.
+- Preserve established domain vocabulary such as `DrawCard`, `GetBlackjackValue`, `GetBlackJackValue`, `StartNewHand`, and `Bet` instead of introducing unrelated naming patterns.
+- When changing behavior around splits, betting, ace handling, deck lifecycle, or hand totals, update the relevant domain model class rather than layering in new infrastructure.
 
-## Working style for this repo
+## Test project conventions
 
-- When adding features, match the existing plain C# model style rather than introducing framework conventions that are not already present.
-- If a change affects blackjack rules (ace handling, hand totals, betting logic, card values), update the relevant domain model class and keep the logic local to that class.
-- This repo does not currently include testing infrastructure, so validate changes with the smallest available .NET command when a project is added; otherwise, prefer careful reasoning and local compilation checks if a project exists.
-
-## Repository-specific notes
-
-- The project folder is named `BlackJack.core` with a nonstandard capitalization pattern; preserve that naming when creating or updating files in the repository.
-- There are no AI assistant instruction files or custom rules in the repo at the time of this writing, so keep this file as the central guidance for future Copilot sessions.
+- The test suite lives under `tests/Blackjack.Core.Tests/` and targets xUnit.
+- The project references the main assembly via `ProjectReference` and is intended to validate the game model behaviors directly.
+- Keep tests focused on the model’s actual blackjack rules and edge cases, not on framework behavior.

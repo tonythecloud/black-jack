@@ -33,6 +33,25 @@ public class PlayerTests
     }
 
     [Fact]
+    public void CollectWinnings_AddsAmountToBankroll()
+    {
+        var player = new Player("Alex", 100);
+
+        player.CollectWinnings(50);
+
+        Assert.Equal(150, player.Money);
+    }
+
+    [Fact]
+    public void CollectWinnings_NonPositiveAmount_Throws()
+    {
+        var player = new Player("Alex", 100);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => player.CollectWinnings(0));
+        Assert.Equal(100, player.Money);
+    }
+
+    [Fact]
     public void Split_MovesSecondCardToNewHand_WithoutDrawing()
     {
         var player = new Player("Alex", 100);
