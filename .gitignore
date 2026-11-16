@@ -1,0 +1,11 @@
+# Build output
+**/bin/
+**/obj/
+
+# Test output
+**/TestResults/
+
+# IDE user-specific files
+.vs/
+*.user
+*.suo

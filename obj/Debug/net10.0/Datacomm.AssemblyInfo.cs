@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Datacomm")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5be1e3f255b2c3004416bc74042ec009ee9967c5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5481dc4f64ee319a15569269457e0d349a5e0bd7")]
 [assembly: System.Reflection.AssemblyProductAttribute("Datacomm")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Datacomm")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
