@@ -6,8 +6,8 @@ namespace BlackjackGodot;
 
 /// <summary>
 /// Visual 2D seat widget representing one of the 5 player seats around the casino table.
-/// Supports empty ("+ Sentarse") and gold occupied states, active-turn highlight, bet display,
-/// live hand totals, split hands, and round outcome badges.
+/// Supports empty ("+ Sentarse") and gold occupied states, individual player view tagging ("[TÚ]"),
+/// active-turn highlight, bet display, live hand totals, split hands, and round outcome badges.
 /// </summary>
 public partial class SeatView : Control
 {
@@ -61,7 +61,13 @@ public partial class SeatView : Control
         }
     }
 
-    public void Render(TableSeatState state, TablePhase phase, bool isActiveTurn, bool isSelectedForBet)
+    public void Render(
+        TableSeatState state,
+        TablePhase phase,
+        bool isActiveTurn,
+        bool isSelectedForBet,
+        bool isLocalPlayer = false,
+        bool canControlSeat = true)
     {
         _seatIndex = state.SeatIndex;
 
@@ -78,19 +84,20 @@ public partial class SeatView : Control
         _emptyButton.Visible = false;
         _occupiedPanel.Visible = true;
 
+        string localTag = isLocalPlayer ? " [TÚ]" : "";
         string remoteTag = state.IsRemote ? " [RED]" : "";
-        _nameLabel.Text = $"{state.Player.Name}{remoteTag}";
+        _nameLabel.Text = $"{state.Player.Name}{localTag}{remoteTag}";
         _moneyLabel.Text = $"${state.Player.Money}";
-        _leaveButton.Visible = phase != TablePhase.PlayerTurns;
+        _leaveButton.Visible = phase != TablePhase.PlayerTurns && canControlSeat;
 
         int displayedBet = phase == TablePhase.Betting
             ? state.PendingBet
             : SumList(state.HandBets);
         _betLabel.Text = displayedBet > 0 ? $"Apuesta: ${displayedBet}" : "Sin apuesta";
 
-        ApplyPanelHighlight(isActiveTurn, isSelectedForBet);
+        ApplyPanelHighlight(isActiveTurn, isSelectedForBet, isLocalPlayer);
         RenderCards(state);
-        RenderStatus(state, phase, isActiveTurn, isSelectedForBet);
+        RenderStatus(state, phase, isActiveTurn, isSelectedForBet, isLocalPlayer, canControlSeat);
     }
 
     private void OnPanelGuiInput(InputEvent @event)
@@ -101,34 +108,36 @@ public partial class SeatView : Control
         }
     }
 
-    private void ApplyPanelHighlight(bool isActiveTurn, bool isSelectedForBet)
+    private void ApplyPanelHighlight(bool isActiveTurn, bool isSelectedForBet, bool isLocalPlayer)
     {
+        bool emphasized = isLocalPlayer || isSelectedForBet;
+
         StyleBoxFlat style = new()
         {
             BgColor = isActiveTurn
-                ? new Color(0.82f, 0.63f, 0.12f, 0.96f)
-                : isSelectedForBet
+                ? new Color(0.84f, 0.65f, 0.14f, 0.96f)
+                : emphasized
                     ? new Color(0.75f, 0.56f, 0.10f, 0.95f)
-                    : new Color(0.66f, 0.48f, 0.08f, 0.92f),
+                    : new Color(0.62f, 0.45f, 0.08f, 0.92f),
             BorderColor = isActiveTurn
-                ? new Color(1.0f, 0.95f, 0.55f, 1.0f)
-                : isSelectedForBet
-                    ? new Color(1.0f, 0.90f, 0.38f, 1.0f)
-                    : new Color(0.98f, 0.82f, 0.24f, 0.95f),
+                ? new Color(1.0f, 0.96f, 0.58f, 1.0f)
+                : emphasized
+                    ? new Color(1.0f, 0.91f, 0.40f, 1.0f)
+                    : new Color(0.95f, 0.79f, 0.22f, 0.92f),
             CornerRadiusTopLeft = 12,
             CornerRadiusTopRight = 12,
             CornerRadiusBottomLeft = 12,
             CornerRadiusBottomRight = 12,
-            BorderWidthLeft = isActiveTurn ? 4 : isSelectedForBet ? 3 : 2,
-            BorderWidthTop = isActiveTurn ? 4 : isSelectedForBet ? 3 : 2,
-            BorderWidthRight = isActiveTurn ? 4 : isSelectedForBet ? 3 : 2,
-            BorderWidthBottom = isActiveTurn ? 4 : isSelectedForBet ? 3 : 2,
+            BorderWidthLeft = isActiveTurn ? 4 : emphasized ? 3 : 2,
+            BorderWidthTop = isActiveTurn ? 4 : emphasized ? 3 : 2,
+            BorderWidthRight = isActiveTurn ? 4 : emphasized ? 3 : 2,
+            BorderWidthBottom = isActiveTurn ? 4 : emphasized ? 3 : 2,
             ShadowColor = isActiveTurn
                 ? new Color(1.0f, 0.84f, 0.15f, 0.50f)
-                : isSelectedForBet
+                : emphasized
                     ? new Color(1.0f, 0.82f, 0.15f, 0.30f)
                     : new Color(0.0f, 0.0f, 0.0f, 0.25f),
-            ShadowSize = isActiveTurn ? 8 : isSelectedForBet ? 4 : 2
+            ShadowSize = isActiveTurn ? 8 : emphasized ? 4 : 2
         };
 
         _occupiedPanel.AddThemeStyleboxOverride("panel", style);
@@ -210,7 +219,13 @@ public partial class SeatView : Control
         _lastRenderedCardCount = totalCards;
     }
 
-    private void RenderStatus(TableSeatState state, TablePhase phase, bool isActiveTurn, bool isSelectedForBet)
+    private void RenderStatus(
+        TableSeatState state,
+        TablePhase phase,
+        bool isActiveTurn,
+        bool isSelectedForBet,
+        bool isLocalPlayer,
+        bool canControlSeat)
     {
         if (phase == TablePhase.Betting)
         {
@@ -221,12 +236,16 @@ public partial class SeatView : Control
             }
             else if (state.PendingBet > 0)
             {
-                _statusLabel.Text = isSelectedForBet ? "Listo (seleccionado)" : "Listo para repartir";
+                _statusLabel.Text = isSelectedForBet ? "Listo (tu apuesta)" : "Listo para repartir";
                 _statusLabel.AddThemeColorOverride("font_color", new Color(0.78f, 1.0f, 0.80f));
             }
             else
             {
-                _statusLabel.Text = isSelectedForBet ? "Coloca fichas abajo" : "Clic para apostar";
+                _statusLabel.Text = !canControlSeat
+                    ? "Esperando apuesta"
+                    : isSelectedForBet
+                        ? "Coloca fichas abajo"
+                        : "Clic para apostar";
                 _statusLabel.AddThemeColorOverride("font_color", new Color(1.0f, 0.97f, 0.88f));
             }
             return;
@@ -276,7 +295,9 @@ public partial class SeatView : Control
             scores.Add(val > 21 ? $"{marker}BUST ({val})" : $"{marker}{val}");
         }
 
-        string prefix = isActiveTurn ? "TU TURNO: " : "Total: ";
+        string prefix = isActiveTurn
+            ? (isLocalPlayer ? "TU TURNO: " : "TURNO: ")
+            : "Total: ";
         _statusLabel.Text = prefix + string.Join(" / ", scores);
         _statusLabel.AddThemeColorOverride("font_color", isActiveTurn
             ? new Color(1.0f, 0.98f, 0.70f)

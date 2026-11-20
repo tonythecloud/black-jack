@@ -5,16 +5,23 @@ using Godot;
 namespace BlackjackGodot;
 
 /// <summary>
-/// Main 2D Blackjack table scene controller connecting Godot UI controls and the 5 SeatView nodes
+/// Main 2D Socket Jack 21 table scene controller connecting Godot UI controls and the 5 SeatView nodes
 /// to the pure C# TableController (which wraps src/Datacomm/BlackJack.Core).
+/// Supports individual per-player views, gold occupied seats, looping casino lounge music, and SFX.
 /// </summary>
 public partial class MainTable : Control
 {
+    public const int HostViewIndex = -1;
+
     private readonly TableController _controller = new();
     private readonly List<SeatView> _seatViews = [];
 
     private PackedScene _cardScene = null!;
+    private AudioManager _audio = null!;
 
+    private OptionButton _viewSelector = null!;
+    private Button _musicToggleButton = null!;
+    private Button _sfxToggleButton = null!;
     private Label _statusBanner = null!;
     private Label _deckCountLabel = null!;
     private Label _dealerScoreLabel = null!;
@@ -24,6 +31,7 @@ public partial class MainTable : Control
     private HBoxContainer _turnControls = null!;
     private HBoxContainer _roundOverControls = null!;
     private Label _selectedSeatLabel = null!;
+    private Label _turnWaitLabel = null!;
 
     private Button _dealButton = null!;
     private Button _clearBetButton = null!;
@@ -39,14 +47,29 @@ public partial class MainTable : Control
     private Button _confirmJoinButton = null!;
     private Button _cancelJoinButton = null!;
 
+    private int _viewedSeatIndex = 2;
     private int _selectedSeatForBet = 2;
     private int _pendingJoinSeat = -1;
     private int _lastDealerCardCount;
+    private TablePhase _lastPhase = TablePhase.Betting;
+    private bool _updatingViewSelector;
+
+    /// <summary>
+    /// Seat index for the active individual player view (0..4), or HostViewIndex (-1) for full-table control.
+    /// A network client can call SetIndividualView(assignedSeatIndex) when connecting over TCP sockets.
+    /// </summary>
+    public int ViewedSeatIndex => _viewedSeatIndex;
 
     public override void _Ready()
     {
         _cardScene = ResourceLoader.Load<PackedScene>("res://scenes/CardView.tscn");
 
+        _audio = new AudioManager { Name = "AudioManager" };
+        AddChild(_audio);
+
+        _viewSelector = GetNode<OptionButton>("TopBar/Margin/HBox/ViewSelector");
+        _musicToggleButton = GetNode<Button>("TopBar/Margin/HBox/MusicToggleButton");
+        _sfxToggleButton = GetNode<Button>("TopBar/Margin/HBox/SfxToggleButton");
         _statusBanner = GetNode<Label>("TopBar/Margin/HBox/StatusBanner");
         _deckCountLabel = GetNode<Label>("TopBar/Margin/HBox/DeckCountLabel");
         _dealerScoreLabel = GetNode<Label>("DealerArea/VBox/DealerScoreLabel");
@@ -56,6 +79,7 @@ public partial class MainTable : Control
         _turnControls = GetNode<HBoxContainer>("ActionBar/Margin/HBox/TurnControls");
         _roundOverControls = GetNode<HBoxContainer>("ActionBar/Margin/HBox/RoundOverControls");
         _selectedSeatLabel = GetNode<Label>("ActionBar/Margin/HBox/BettingControls/SelectedSeatLabel");
+        _turnWaitLabel = GetNode<Label>("ActionBar/Margin/HBox/TurnControls/TurnWaitLabel");
 
         _dealButton = GetNode<Button>("ActionBar/Margin/HBox/BettingControls/DealButton");
         _clearBetButton = GetNode<Button>("ActionBar/Margin/HBox/BettingControls/ClearBetButton");
@@ -90,30 +114,128 @@ public partial class MainTable : Control
         BindChipButton("ActionBar/Margin/HBox/BettingControls/Chip100", 100);
         BindChipButton("ActionBar/Margin/HBox/BettingControls/Chip500", 500);
 
-        _clearBetButton.Pressed += () => _controller.ClearBet(_selectedSeatForBet);
-        _dealButton.Pressed += () => _controller.StartRound();
-        _hitButton.Pressed += () => _controller.Hit();
-        _standButton.Pressed += () => _controller.Stand();
-        _splitButton.Pressed += () => _controller.Split();
-        _nextRoundButton.Pressed += () => _controller.ResetForNextRound();
+        _viewSelector.ItemSelected += OnViewSelectorItemSelected;
+        _musicToggleButton.Pressed += OnMusicTogglePressed;
+        _sfxToggleButton.Pressed += OnSfxTogglePressed;
+
+        _clearBetButton.Pressed += () =>
+        {
+            _audio.PlayClick();
+            _controller.ClearBet(GetControlledBetSeat());
+        };
+        _dealButton.Pressed += () =>
+        {
+            _audio.PlayCard();
+            _controller.StartRound();
+        };
+        _hitButton.Pressed += OnHitPressed;
+        _standButton.Pressed += OnStandPressed;
+        _splitButton.Pressed += OnSplitPressed;
+        _nextRoundButton.Pressed += () =>
+        {
+            _audio.PlayClick();
+            _controller.ResetForNextRound();
+        };
 
         _confirmJoinButton.Pressed += OnConfirmJoinPressed;
-        _cancelJoinButton.Pressed += () => _joinModal.Visible = false;
+        _cancelJoinButton.Pressed += () =>
+        {
+            _audio.PlayClick();
+            _joinModal.Visible = false;
+        };
         _nameInput.TextSubmitted += _ => OnConfirmJoinPressed();
 
         _controller.StateChanged += RefreshView;
 
-        // Pre-seat center seat (Seat 3 / index 2) so the user can test immediately,
-        // while leaving the other 4 seats open to add local or networked players.
+        // Pre-seat center seat (Seat 3 / index 2) and start in its individual player view
         _controller.SitPlayer(2, "Jugador 1", TableController.DefaultStartingMoney);
+        _viewedSeatIndex = 2;
         _selectedSeatForBet = 2;
+        RefreshView();
+    }
+
+    /// <summary>
+    /// Switches the UI to an individual player's perspective (seatIndex 0..4) or HostViewIndex (-1).
+    /// </summary>
+    public void SetIndividualView(int seatIndex)
+    {
+        if (seatIndex >= 0 && seatIndex < TableController.SeatCount && _controller.Seats[seatIndex].IsOccupied)
+        {
+            _viewedSeatIndex = seatIndex;
+            _selectedSeatForBet = seatIndex;
+        }
+        else
+        {
+            _viewedSeatIndex = HostViewIndex;
+        }
+
         RefreshView();
     }
 
     private void BindChipButton(string nodePath, int chipValue)
     {
         TextureButton btn = GetNode<TextureButton>(nodePath);
-        btn.Pressed += () => _controller.AddBetChip(_selectedSeatForBet, chipValue);
+        btn.Pressed += () =>
+        {
+            _audio.PlayChip();
+            _controller.AddBetChip(GetControlledBetSeat(), chipValue);
+        };
+    }
+
+    private void OnMusicTogglePressed()
+    {
+        bool musicOn = _audio.ToggleMusic();
+        _musicToggleButton.Text = musicOn ? "Música: ON" : "Música: OFF";
+        _audio.PlayClick();
+    }
+
+    private void OnSfxTogglePressed()
+    {
+        bool sfxOn = _audio.ToggleSfx();
+        _sfxToggleButton.Text = sfxOn ? "SFX: ON" : "SFX: OFF";
+        if (sfxOn)
+        {
+            _audio.PlayClick();
+        }
+    }
+
+    private void OnViewSelectorItemSelected(long itemIndex)
+    {
+        if (_updatingViewSelector)
+        {
+            return;
+        }
+
+        _audio.PlayClick();
+        int seatId = _viewSelector.GetItemId((int)itemIndex);
+        SetIndividualView(seatId);
+    }
+
+    private void OnHitPressed()
+    {
+        if (CanControlActiveTurn())
+        {
+            _audio.PlayCard();
+            _controller.Hit();
+        }
+    }
+
+    private void OnStandPressed()
+    {
+        if (CanControlActiveTurn())
+        {
+            _audio.PlayClick();
+            _controller.Stand();
+        }
+    }
+
+    private void OnSplitPressed()
+    {
+        if (CanControlActiveTurn())
+        {
+            _audio.PlayCard();
+            _controller.Split();
+        }
     }
 
     private void OnSeatJoinRequested(int seatIndex)
@@ -123,6 +245,7 @@ public partial class MainTable : Control
             return;
         }
 
+        _audio.PlayClick();
         _pendingJoinSeat = seatIndex;
         _joinModalTitle.Text = $"Sentarse en Asiento {seatIndex + 1}";
         _nameInput.Text = $"Jugador {seatIndex + 1}";
@@ -143,6 +266,8 @@ public partial class MainTable : Control
         int money = (int)_moneyInput.Value;
         if (_controller.SitPlayer(_pendingJoinSeat, name, money))
         {
+            _audio.PlaySeatJoin();
+            _viewedSeatIndex = _pendingJoinSeat;
             _selectedSeatForBet = _pendingJoinSeat;
         }
 
@@ -153,7 +278,19 @@ public partial class MainTable : Control
 
     private void OnSeatLeaveRequested(int seatIndex)
     {
+        if (_viewedSeatIndex != HostViewIndex && _viewedSeatIndex != seatIndex)
+        {
+            return;
+        }
+
+        _audio.PlayClick();
         _controller.LeaveSeat(seatIndex);
+        if (_viewedSeatIndex == seatIndex)
+        {
+            int nextOccupied = FindFirstOccupiedSeat();
+            _viewedSeatIndex = nextOccupied >= 0 ? nextOccupied : HostViewIndex;
+        }
+
         if (_selectedSeatForBet == seatIndex)
         {
             _selectedSeatForBet = FindFirstOccupiedSeat();
@@ -168,8 +305,15 @@ public partial class MainTable : Control
             return;
         }
 
+        // In individual player view, players can only bet on their own seat
+        if (_viewedSeatIndex != HostViewIndex && seatIndex != _viewedSeatIndex)
+        {
+            return;
+        }
+
         if (_controller.Seats[seatIndex].IsOccupied)
         {
+            _audio.PlayClick();
             _selectedSeatForBet = seatIndex;
             RefreshView();
         }
@@ -177,13 +321,30 @@ public partial class MainTable : Control
 
     private void RefreshView()
     {
-        _statusBanner.Text = _controller.StatusMessage;
-        _deckCountLabel.Text = $"Mazo: {_controller.Deck.Cards.Count} cartas";
+        if (_controller.Phase == TablePhase.RoundOver && _lastPhase != TablePhase.RoundOver)
+        {
+            PlayRoundOutcomeSfx();
+        }
+        _lastPhase = _controller.Phase;
 
-        if (_selectedSeatForBet < 0 || !_controller.Seats[_selectedSeatForBet].IsOccupied)
+        if (_viewedSeatIndex >= 0 && !_controller.Seats[_viewedSeatIndex].IsOccupied)
+        {
+            int nextOccupied = FindFirstOccupiedSeat();
+            _viewedSeatIndex = nextOccupied >= 0 ? nextOccupied : HostViewIndex;
+        }
+
+        if (_viewedSeatIndex >= 0)
+        {
+            _selectedSeatForBet = _viewedSeatIndex;
+        }
+        else if (_selectedSeatForBet < 0 || !_controller.Seats[_selectedSeatForBet].IsOccupied)
         {
             _selectedSeatForBet = FindFirstOccupiedSeat();
         }
+
+        SyncViewSelector();
+        _statusBanner.Text = _controller.StatusMessage;
+        _deckCountLabel.Text = $"Mazo: {_controller.Deck.Cards.Count} cartas";
 
         RenderDealer();
 
@@ -191,10 +352,95 @@ public partial class MainTable : Control
         {
             bool isActiveTurn = _controller.Phase == TablePhase.PlayerTurns && _controller.ActiveSeatIndex == i;
             bool isSelectedForBet = _controller.Phase == TablePhase.Betting && _selectedSeatForBet == i;
-            _seatViews[i].Render(_controller.Seats[i], _controller.Phase, isActiveTurn, isSelectedForBet);
+            bool isLocalPlayer = _viewedSeatIndex == i;
+            bool canControlSeat = _viewedSeatIndex == HostViewIndex || isLocalPlayer;
+            _seatViews[i].Render(_controller.Seats[i], _controller.Phase, isActiveTurn, isSelectedForBet, isLocalPlayer, canControlSeat);
         }
 
         UpdateActionBar();
+    }
+
+    private void PlayRoundOutcomeSfx()
+    {
+        bool hasBlackjack = false;
+        bool hasWin = false;
+        bool hasPush = false;
+        bool hasAnyOutcome = false;
+
+        int start = _viewedSeatIndex >= 0 ? _viewedSeatIndex : 0;
+        int end = _viewedSeatIndex >= 0 ? _viewedSeatIndex : _controller.Seats.Count - 1;
+
+        for (int i = start; i <= end; i++)
+        {
+            TableSeatState seat = _controller.Seats[i];
+            if (!seat.IsParticipatingInRound)
+            {
+                continue;
+            }
+
+            foreach (RoundSettlement settlement in seat.HandOutcomes)
+            {
+                hasAnyOutcome = true;
+                switch (settlement.Outcome)
+                {
+                    case HandOutcome.NaturalBlackjack:
+                        hasBlackjack = true;
+                        break;
+                    case HandOutcome.Win:
+                        hasWin = true;
+                        break;
+                    case HandOutcome.Push:
+                        hasPush = true;
+                        break;
+                }
+            }
+        }
+
+        if (!hasAnyOutcome)
+        {
+            return;
+        }
+
+        if (hasBlackjack)
+        {
+            _audio.PlayBlackjack();
+        }
+        else if (hasWin)
+        {
+            _audio.PlayWin();
+        }
+        else if (hasPush)
+        {
+            _audio.PlayPush();
+        }
+        else
+        {
+            _audio.PlayLose();
+        }
+    }
+
+    private void SyncViewSelector()
+    {
+        _updatingViewSelector = true;
+        _viewSelector.Clear();
+        _viewSelector.AddItem("Vista: Mesa Completa (Host)", HostViewIndex);
+
+        int selectedIdx = 0;
+        for (int i = 0; i < _controller.Seats.Count; i++)
+        {
+            TableSeatState seat = _controller.Seats[i];
+            if (seat.IsOccupied && seat.Player is not null)
+            {
+                _viewSelector.AddItem($"Vista: {seat.Player.Name} (Asiento {i + 1})", i);
+                if (_viewedSeatIndex == i)
+                {
+                    selectedIdx = _viewSelector.ItemCount - 1;
+                }
+            }
+        }
+
+        _viewSelector.Select(selectedIdx);
+        _updatingViewSelector = false;
     }
 
     private void RenderDealer()
@@ -254,10 +500,12 @@ public partial class MainTable : Control
 
         if (_controller.Phase == TablePhase.Betting)
         {
-            if (_selectedSeatForBet >= 0 && _controller.Seats[_selectedSeatForBet].Player is Player selectedPlayer)
+            int betSeat = GetControlledBetSeat();
+            if (betSeat >= 0 && _controller.Seats[betSeat].Player is Player selectedPlayer)
             {
-                _selectedSeatLabel.Text = $"Apostando: {selectedPlayer.Name} (Asiento {_selectedSeatForBet + 1})";
-                _clearBetButton.Disabled = _controller.Seats[_selectedSeatForBet].PendingBet <= 0;
+                string prefix = _viewedSeatIndex == betSeat ? "Tu apuesta:" : "Apostando:";
+                _selectedSeatLabel.Text = $"{prefix} {selectedPlayer.Name} (Asiento {betSeat + 1})";
+                _clearBetButton.Disabled = _controller.Seats[betSeat].PendingBet <= 0;
             }
             else
             {
@@ -269,8 +517,40 @@ public partial class MainTable : Control
         }
         else if (_controller.Phase == TablePhase.PlayerTurns)
         {
-            _splitButton.Disabled = !_controller.CanSplitActiveHand();
+            bool canAct = CanControlActiveTurn();
+            _hitButton.Visible = canAct;
+            _standButton.Visible = canAct;
+            _splitButton.Visible = canAct;
+            _turnWaitLabel.Visible = !canAct;
+
+            if (canAct)
+            {
+                _splitButton.Disabled = !_controller.CanSplitActiveHand();
+            }
+            else if (_controller.ActiveSeatIndex >= 0 && _controller.Seats[_controller.ActiveSeatIndex].Player is Player activePlayer)
+            {
+                _turnWaitLabel.Text = $"Esperando turno de {activePlayer.Name} (Asiento {_controller.ActiveSeatIndex + 1})...";
+            }
+            else
+            {
+                _turnWaitLabel.Text = "Esperando el turno de otro jugador...";
+            }
         }
+    }
+
+    private int GetControlledBetSeat()
+    {
+        return _viewedSeatIndex >= 0 ? _viewedSeatIndex : _selectedSeatForBet;
+    }
+
+    private bool CanControlActiveTurn()
+    {
+        if (_controller.Phase != TablePhase.PlayerTurns)
+        {
+            return false;
+        }
+
+        return _viewedSeatIndex == HostViewIndex || _controller.ActiveSeatIndex == _viewedSeatIndex;
     }
 
     private int FindFirstOccupiedSeat()

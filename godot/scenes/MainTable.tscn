@@ -80,11 +80,12 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
 
 [node name="Margin" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_right = 20
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
 
 [node name="HBox" type="HBoxContainer" parent="TopBar/Margin"]
 layout_mode = 2
+theme_override_constants/separation = 10
 
 [node name="TitleLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
@@ -92,13 +93,37 @@ theme_override_colors/font_color = Color(0.95, 0.80, 0.28, 1)
 theme_override_font_sizes/font_size = 18
 text = "SOCKET JACK 21"
 
+[node name="ViewSelector" type="OptionButton" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(215, 32)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Cambiar vista individual de jugador"
+theme_override_font_sizes/font_size = 13
+
 [node name="StatusBanner" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.95, 0.96, 0.93, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Selecciona un asiento, coloca tu apuesta y presiona Repartir."
 horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="MusicToggleButton" type="Button" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(96, 30)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Activar o silenciar música de fondo"
+theme_override_font_sizes/font_size = 12
+text = "Música: ON"
+
+[node name="SfxToggleButton" type="Button" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(76, 30)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Activar o silenciar efectos de sonido"
+theme_override_font_sizes/font_size = 12
+text = "SFX: ON"
 
 [node name="DeckCountLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
@@ -275,6 +300,13 @@ visible = false
 layout_mode = 2
 theme_override_constants/separation = 18
 alignment = 1
+
+[node name="TurnWaitLabel" type="Label" parent="ActionBar/Margin/HBox/TurnControls"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.85, 0.45, 1)
+theme_override_font_sizes/font_size = 17
+text = "Esperando el turno de otro jugador..."
 
 [node name="HitButton" type="Button" parent="ActionBar/Margin/HBox/TurnControls"]
 custom_minimum_size = Vector2(160, 52)
