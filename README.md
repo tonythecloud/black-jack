@@ -1,26 +1,31 @@
-This is a blackjack application for Datacomm class. 
+This is a blackjack application for Datacomm class.
 
-Jorge, Eysen and Anthony are the integrators of the app
+Jorge, Eysen and Anthony are the integrators of the app.
 
 # Play from the terminal
 
-Run the game from the repository root:
+Run the console version from the repository root:
 
 ```bash
 dotnet run --project src/Datacomm/Datacomm.csproj
 ```
 
-Enter a name and a bet, then choose Hit or Stand during your turn. The dealer draws until reaching 17. A win returns the bet plus equal winnings, a tie returns the bet, and a loss forfeits it. Choose whether to play another round after each result.
+# Play in Godot 4 (.NET / C#, 2D Multi-Seat)
 
-# TODO
-## Logic -- Anthony (core-dev branch)
-### Normal classes
-- Hand class
-- Dealer class 
-- Game class
+The 2D visual client lives in `godot/` and compiles `src/Datacomm/BlackJack.Core/*.cs` directly (zero duplicated game rules).
 
-### Connection classes 
-- Player
+## Requirements
+- **Godot 4.3+ (.NET edition)** with C# support
+- **.NET SDK 8.0 or newer** (`.NET 10` works out of the box)
 
-## Gdot engine integration
-- Integrate the game logic with the Godot engine
+## How to open and run
+1. Open **Godot 4 (.NET)** and click **Import**.
+2. Select `godot/project.godot` and open the project.
+3. Click **Build** (hammer icon, top-right) or press **F5** to build and run `scenes/MainTable.tscn`.
+   - *Tip:* If you use Godot 4.4 or 4.5, Godot will prompt or automatically update `Godot.NET.Sdk/4.3.0` in `godot/BlackjackGodot.csproj` to match your editor version.
+
+## What's included in `godot/`
+- **5-seat semicircular 2D casino table** (`scenes/MainTable.tscn`, `scenes/SeatView.tscn`) where players can join/leave any seat, place chip bets (`$10`, `$25`, `$50`, `$100`, `$500`), and play **Hit**, **Stand**, and **Split**.
+- **Dealer area** with face-down hole card reveal and automatic draw-to-17 settlement (`scripts/RoundRules.cs`).
+- **2D assets** (`assets/cards/` with 52 cards + card back, `assets/chips/`, `assets/table/table_bg.png`).
+- **Datacomm networking-ready controller** (`scripts/TableController.cs` + `scripts/TableSeatState.cs`): every seat tracks `IsRemote` and `ConnectionId`, and all actions (`SitPlayer`, `LeaveSeat`, `AddBetChip`, `StartRound`, `Hit`, `Stand`, `Split`) go through `TableController` so a TCP/UDP/WebSocket layer can drive remote seats cleanly.
