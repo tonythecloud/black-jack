@@ -85,12 +85,20 @@ theme_override_constants/margin_right = 20
 
 [node name="HBox" type="HBoxContainer" parent="TopBar/Margin"]
 layout_mode = 2
+theme_override_constants/separation = 14
 
 [node name="TitleLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.80, 0.28, 1)
 theme_override_font_sizes/font_size = 18
 text = "SOCKET JACK 21"
+
+[node name="ViewSelector" type="OptionButton" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(230, 32)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Cambiar vista individual de jugador"
+theme_override_font_sizes/font_size = 13
 
 [node name="StatusBanner" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
@@ -275,6 +283,13 @@ visible = false
 layout_mode = 2
 theme_override_constants/separation = 18
 alignment = 1
+
+[node name="TurnWaitLabel" type="Label" parent="ActionBar/Margin/HBox/TurnControls"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.85, 0.45, 1)
+theme_override_font_sizes/font_size = 17
+text = "Esperando el turno de otro jugador..."
 
 [node name="HitButton" type="Button" parent="ActionBar/Margin/HBox/TurnControls"]
 custom_minimum_size = Vector2(160, 52)
