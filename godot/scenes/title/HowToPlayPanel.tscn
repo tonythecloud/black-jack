@@ -1,0 +1,49 @@
+[gd_scene load_steps=2 format=3 uid="uid://n1y8y71m4cp"]
+
+[ext_resource type="Script" path="res://scripts/title/OverlayPanel.cs" id="1_60b3s"]
+
+[node name="HowToPlayPanel" type="PanelContainer" node_paths=PackedStringArray("CloseButton")]
+custom_minimum_size = Vector2(520, 0)
+offset_left = 1.0
+offset_right = 44.0
+offset_bottom = 39.0
+script = ExtResource("1_60b3s")
+CloseButton = NodePath("Margin/VBoxContainer/CloseButton")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Margin/VBoxContainer"]
+layout_mode = 2
+text = "How to Play"
+horizontal_alignment = 1
+
+[node name="Rules" type="RichTextLabel" parent="Margin/VBoxContainer"]
+custom_minimum_size = Vector2(480, 300)
+layout_mode = 2
+bbcode_enabled = true
+text = "[b]Goal:[/b] get as close to 21 as you can without going over, and beat the dealer.
+
+Cards 2–10 are worth their number, J/Q/K are worth 10, and an Ace is worth 1 or 11.
+
+[b]Hit[/b]: take another card.  [b]Stand[/b]: end your turn.  [b]Split[/b]: turn a pair into two hands.
+
+The dealer draws until reaching 17. A natural blackjack pays 3:2.
+
+[b]Controls:[/b] mouse; keyboard (arrows, Enter, Esc); controller (D-pad, A, B).
+
+Chips are fictional and have no real value.
+
+"
+
+[node name="CloseButton" type="Button" parent="Margin/VBoxContainer"]
+layout_mode = 2
+text = "Close"

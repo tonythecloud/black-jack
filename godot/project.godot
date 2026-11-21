@@ -11,16 +11,19 @@ config_version=5
 [application]
 
 config/name="Socket Jack 21"
-run/main_scene="res://scenes/MainTable.tscn"
+run/main_scene="res://scenes/title/TitleScreen.tscn"
 config/features=PackedStringArray("4.3", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameSession="*res://scripts/session/GameSession.cs"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
 
 [dotnet]
 
