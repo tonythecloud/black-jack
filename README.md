@@ -21,7 +21,8 @@ The 2D visual client lives in `godot/` and compiles `src/Datacomm/BlackJack.Core
 ## How to open and run
 1. Open **Godot 4 (.NET)** and click **Import**.
 2. Select `godot/project.godot` and open the project.
-3. Click **Build** (hammer icon, top-right) or press **F5** to build and run `scenes/MainTable.tscn`.
+3. Click **Build** (hammer icon, top-right) or press **F5** to build and run the title screen.
+4. Choose **Play Local** to open `scenes/MainTable.tscn`. **Host Game** and **Join Game** continue to their respective lobby flows.
    - *Tip:* If you use Godot 4.4 or 4.5, Godot will prompt or automatically update `Godot.NET.Sdk/4.3.0` in `godot/BlackjackGodot.csproj` to match your editor version.
 
 ## What's included in `godot/`

@@ -15,9 +15,13 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Socket Jack 21"
-run/main_scene="res://scenes/MainTable.tscn"
+run/main_scene="res://scenes/title/TitleScreen.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameSession="*res://scripts/session/GameSession.cs"
 
 [display]
 
