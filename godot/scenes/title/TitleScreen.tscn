@@ -61,6 +61,12 @@ custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
+[node name="PlayLocalButton" type="Button" parent="Center/VBox/MainMenu"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Play Local"
+
 [node name="HostButton" type="Button" parent="Center/VBox/MainMenu"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)

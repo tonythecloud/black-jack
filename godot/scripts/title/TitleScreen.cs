@@ -9,8 +9,10 @@ namespace BlackjackGodot;
 public partial class TitleScreen : Control
 {
     private const string LobbyScenePath = "res://scenes/Lobby.tscn";
+    private const string MainTableScenePath = "res://scenes/MainTable.tscn";
 
     private Control _mainMenu = null!;
+    private Button _playLocalButton = null!;
     private Button _hostButton = null!;
     private Button _joinButton = null!;
     private Button _settingsButton = null!;
@@ -27,6 +29,7 @@ public partial class TitleScreen : Control
     public override void _Ready()
     {
         _mainMenu = GetNode<Control>("%MainMenu");
+        _playLocalButton = GetNode<Button>("%PlayLocalButton");
         _hostButton = GetNode<Button>("%HostButton");
         _joinButton = GetNode<Button>("%JoinButton");
         _settingsButton = GetNode<Button>("%SettingsButton");
@@ -38,6 +41,7 @@ public partial class TitleScreen : Control
         _settingsPanel = GetNode<OverlayPanel>("%SettingsPanel");
         _howToPlayPanel = GetNode<OverlayPanel>("%HowToPlayPanel");
 
+        _playLocalButton.Pressed += GoToMainTable;
         _hostButton.Pressed += () => OpenPanel(_hostPanel, _hostButton);
         _joinButton.Pressed += () => OpenPanel(_joinPanel, _joinButton);
         _settingsButton.Pressed += () => OpenPanel(_settingsPanel, _settingsButton);
@@ -54,7 +58,7 @@ public partial class TitleScreen : Control
         _joinPanel.Succeeded += GoToLobby;
 
         GameSession.Instance.Leave();   // coming back from the lobby resets the session
-        _hostButton.GrabFocus();
+        _playLocalButton.GrabFocus();
     }
 
     private void OpenPanel(OverlayPanel panel, Button opener)
@@ -73,5 +77,14 @@ public partial class TitleScreen : Control
     private void GoToLobby()
     {
         GetTree().ChangeSceneToFile(LobbyScenePath);
+    }
+
+    private void GoToMainTable()
+    {
+        Error error = GetTree().ChangeSceneToFile(MainTableScenePath);
+        if (error != Error.Ok)
+        {
+            GD.PushError($"Could not open the local blackjack table: {error}");
+        }
     }
 }
