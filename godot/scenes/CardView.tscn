@@ -1,6 +1,13 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/CardView.cs" id="1_cardview"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_shadow"]
+bg_color = Color(0, 0, 0, 0.42)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
 
 [node name="CardView" type="Control"]
 custom_minimum_size = Vector2(84, 118)
@@ -10,6 +17,20 @@ offset_right = 84.0
 offset_bottom = 118.0
 mouse_filter = 2
 script = ExtResource("1_cardview")
+
+[node name="Shadow" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 6.0
+offset_right = 4.0
+offset_bottom = 6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card_shadow")
 
 [node name="TextureRect" type="TextureRect" parent="."]
 layout_mode = 1

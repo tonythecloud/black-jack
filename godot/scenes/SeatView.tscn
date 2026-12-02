@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/SeatView.cs" id="1_seatview"]
 
@@ -27,7 +27,7 @@ corner_radius_bottom_right = 14
 corner_radius_bottom_left = 14
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_occupied"]
-bg_color = Color(0.66, 0.48, 0.08, 0.92)
+bg_color = Color(0.03, 0.08, 0.06, 0.84)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -37,6 +37,9 @@ corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
+
+[sub_resource type="Gradient" id="Gradient_win_gold"]
+colors = PackedColorArray(1, 0.96, 0.68, 1, 0.96, 0.78, 0.22, 0.9, 1, 0.84, 0.28, 0)
 
 [node name="SeatView" type="Control"]
 custom_minimum_size = Vector2(226, 246)
@@ -145,3 +148,18 @@ theme_override_font_sizes/font_size = 13
 text = "Coloca fichas abajo"
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="WinParticles" type="CPUParticles2D" parent="."]
+position = Vector2(113, 120)
+emitting = false
+amount = 28
+lifetime = 0.9
+one_shot = true
+explosiveness = 0.88
+spread = 180.0
+gravity = Vector2(0, 170)
+initial_velocity_min = 90.0
+initial_velocity_max = 190.0
+scale_amount_min = 3.0
+scale_amount_max = 6.0
+color_ramp = SubResource("Gradient_win_gold")

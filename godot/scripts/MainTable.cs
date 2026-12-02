@@ -51,6 +51,7 @@ public partial class MainTable : Control
     private int _selectedSeatForBet = 2;
     private int _pendingJoinSeat = -1;
     private int _lastDealerCardCount;
+    private bool _wasDealerHoleCardHidden;
     private TablePhase _lastPhase = TablePhase.Betting;
     private bool _updatingViewSelector;
 
@@ -175,8 +176,26 @@ public partial class MainTable : Control
     private void BindChipButton(string nodePath, int chipValue)
     {
         TextureButton btn = GetNode<TextureButton>(nodePath);
+        btn.PivotOffset = btn.CustomMinimumSize * 0.5f;
+
+        btn.MouseEntered += () =>
+        {
+            Tween t = btn.CreateTween();
+            t.TweenProperty(btn, "scale", new Vector2(1.13f, 1.13f), 0.10f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        };
+        btn.MouseExited += () =>
+        {
+            Tween t = btn.CreateTween();
+            t.TweenProperty(btn, "scale", Vector2.One, 0.12f)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        };
         btn.Pressed += () =>
         {
+            Tween t = btn.CreateTween();
+            t.TweenProperty(btn, "scale", new Vector2(0.92f, 0.92f), 0.06f);
+            t.TweenProperty(btn, "scale", new Vector2(1.10f, 1.10f), 0.10f)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
             _audio.PlayChip();
             _controller.AddBetChip(GetControlledBetSeat(), chipValue);
         };
@@ -455,6 +474,7 @@ public partial class MainTable : Control
         {
             _dealerScoreLabel.Text = "DEALER";
             _lastDealerCardCount = 0;
+            _wasDealerHoleCardHidden = false;
             return;
         }
 
@@ -475,6 +495,7 @@ public partial class MainTable : Control
         float startX = Math.Max(0f, (areaW - totalW) * 0.5f);
 
         bool animateNewest = dealerHand.Cards.Count > _lastDealerCardCount;
+        bool holeJustRevealed = _wasDealerHoleCardHidden && !_controller.DealerHoleCardHidden;
 
         for (int i = 0; i < dealerHand.Cards.Count; i++)
         {
@@ -485,11 +506,22 @@ public partial class MainTable : Control
             cardView.Position = new Vector2(startX + i * step, 4f);
             _dealerCardsArea.AddChild(cardView);
 
+            float fanAngle = (i - (dealerHand.Cards.Count - 1) * 0.5f) * 2.5f;
             bool isNew = animateNewest && i >= _lastDealerCardCount;
-            cardView.SetCard(dealerHand.Cards[i], faceDown: hideCard, animateDeal: isNew);
+
+            if (holeJustRevealed && i == 1)
+            {
+                cardView.SetCard(dealerHand.Cards[i], faceDown: true, animateDeal: false, fanAngleDegrees: fanAngle);
+                cardView.FlipToCard(dealerHand.Cards[i]);
+            }
+            else
+            {
+                cardView.SetCard(dealerHand.Cards[i], faceDown: hideCard, animateDeal: isNew, fanAngleDegrees: fanAngle);
+            }
         }
 
         _lastDealerCardCount = dealerHand.Cards.Count;
+        _wasDealerHoleCardHidden = _controller.DealerHoleCardHidden;
     }
 
     private void UpdateActionBar()

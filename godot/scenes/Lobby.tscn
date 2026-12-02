@@ -1,7 +1,17 @@
-[gd_scene load_steps=3 format=3 uid="uid://c0f1g84f7k8mx"]
+[gd_scene load_steps=6 format=3 uid="uid://c0f1g84f7k8mx"]
 
 [ext_resource type="Script" path="res://scripts/title/Lobby.cs" id="1_urjgw"]
 [ext_resource type="Texture2D" uid="uid://bx7v44lviq43w" path="res://assets/table/table_bg.png" id="2_mobu8"]
+[ext_resource type="Theme" path="res://assets/theme/casino_theme.tres" id="3_theme"]
+[ext_resource type="Shader" path="res://shaders/casino_vignette.gdshader" id="4_vignette"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lobby_dim"]
+shader = ExtResource("4_vignette")
+shader_parameter/vignette_intensity = 0.66
+shader_parameter/vignette_softness = 0.58
+shader_parameter/warm_lamp_tint = Color(1, 0.91, 0.7, 0.06)
+shader_parameter/lamp_center = Vector2(0.5, 0.3)
+shader_parameter/base_dim = 0.38
 
 [node name="Lobby" type="Control"]
 layout_mode = 3
@@ -10,6 +20,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("3_theme")
 script = ExtResource("1_urjgw")
 
 [node name="Background" type="TextureRect" parent="."]
@@ -21,16 +32,17 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("2_mobu8")
 expand_mode = 1
-stretch_mode = 4
+stretch_mode = 6
 
 [node name="Dim" type="ColorRect" parent="Background"]
+material = SubResource("ShaderMaterial_lobby_dim")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(1, 1, 1, 0.352941)
+color = Color(0.02, 0.05, 0.04, 1)
 
 [node name="Center" type="CenterContainer" parent="Background/Dim"]
 layout_mode = 1
@@ -46,10 +58,10 @@ layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Background/Dim/Center/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 26
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 26
 
 [node name="VBox" type="VBoxContainer" parent="Background/Dim/Center/Panel/Margin"]
 layout_mode = 2
@@ -57,36 +69,38 @@ theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Background/Dim/Center/Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94902, 0.819608, 0.321569, 1)
+theme_override_colors/font_color = Color(0.968627, 0.835294, 0.345098, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/shadow_offset_y = 3
 theme_override_font_sizes/font_size = 40
-text = "Lobby"
+text = "LOBBY"
 horizontal_alignment = 1
 
 [node name="RoomCodeLabel" type="Label" parent="Background/Dim/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94902, 0.819608, 0.321569, 1)
+theme_override_colors/font_color = Color(0.98, 0.89, 0.52, 1)
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
 [node name="RoleLabel" type="Label" parent="Background/Dim/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(472, 0)
+custom_minimum_size = Vector2(464, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94902, 0.819608, 0.321569, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.92, 0.95, 0.9, 1)
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="PlayerLabel" type="Label" parent="Background/Dim/Center/Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.6, 0.6, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.72, 0.78, 0.74, 0.85)
+theme_override_font_sizes/font_size = 16
 text = "Players will appear here"
 horizontal_alignment = 1
 
 [node name="LeaveButton" type="Button" parent="Background/Dim/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-text = "Leave"
+text = "LEAVE"

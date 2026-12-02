@@ -4,8 +4,8 @@ using Godot;
 namespace BlackjackGodot;
 
 /// <summary>
-/// Visual 2D playing card node that maps BlackJack.Core.Card to its PNG sprite
-/// and animates dealing onto the table.
+/// Visual 2D playing card node that maps BlackJack.Core.Card to its PNG sprite,
+/// renders a soft drop shadow, animates dealing from the shoe, and supports a 3D-style flip.
 /// </summary>
 public partial class CardView : Control
 {
@@ -17,14 +17,17 @@ public partial class CardView : Control
     public override void _Ready()
     {
         _textureRect = GetNode<TextureRect>("TextureRect");
+        PivotOffset = Size * 0.5f;
     }
 
-    public void SetCard(Card? card, bool faceDown = false, bool animateDeal = false)
+    public void SetCard(Card? card, bool faceDown = false, bool animateDeal = false, float fanAngleDegrees = 0f)
     {
         if (_textureRect is null)
         {
             _textureRect = GetNode<TextureRect>("TextureRect");
         }
+
+        PivotOffset = Size * 0.5f;
 
         string path = (faceDown || card is null)
             ? CardBackPath
@@ -35,16 +38,49 @@ public partial class CardView : Control
         if (animateDeal)
         {
             Vector2 targetPos = Position;
-            Position = targetPos + new Vector2(0, -28);
+            float targetRot = fanAngleDegrees + (float)GD.RandRange(-1.8, 1.8);
+
+            Position = targetPos + new Vector2(80f, -110f);
+            RotationDegrees = targetRot - 12f;
+            Scale = new Vector2(0.84f, 0.84f);
             Modulate = new Color(1f, 1f, 1f, 0f);
 
-            Tween tween = CreateTween();
-            tween.SetParallel(true);
-            tween.TweenProperty(this, "position", targetPos, 0.22f)
+            Tween tween = CreateTween().SetParallel(true);
+            tween.TweenProperty(this, "position", targetPos, 0.28f)
                 .SetTrans(Tween.TransitionType.Cubic)
                 .SetEase(Tween.EaseType.Out);
-            tween.TweenProperty(this, "modulate:a", 1.0f, 0.18f);
+            tween.TweenProperty(this, "rotation_degrees", targetRot, 0.28f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(this, "scale", Vector2.One, 0.26f)
+                .SetTrans(Tween.TransitionType.Back)
+                .SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(this, "modulate:a", 1.0f, 0.16f);
         }
+        else
+        {
+            RotationDegrees = fanAngleDegrees;
+        }
+    }
+
+    public void FlipToCard(Card card)
+    {
+        if (_textureRect is null)
+        {
+            _textureRect = GetNode<TextureRect>("TextureRect");
+        }
+
+        PivotOffset = Size * 0.5f;
+        string path = $"res://assets/cards/{card.Suit}_{card.Rank}.png";
+
+        Tween tween = CreateTween();
+        tween.TweenProperty(this, "scale:x", 0.0f, 0.13f)
+            .SetTrans(Tween.TransitionType.Quad)
+            .SetEase(Tween.EaseType.In);
+        tween.TweenCallback(Callable.From(() => _textureRect.Texture = LoadCachedTexture(path)));
+        tween.TweenProperty(this, "scale:x", 1.0f, 0.16f)
+            .SetTrans(Tween.TransitionType.Back)
+            .SetEase(Tween.EaseType.Out);
     }
 
     private static Texture2D LoadCachedTexture(string resourcePath)

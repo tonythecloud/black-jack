@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/MainTable.cs" id="1_maintable"]
 [ext_resource type="Texture2D" path="res://assets/table/table_bg.png" id="2_tablebg"]
@@ -8,6 +8,24 @@
 [ext_resource type="Texture2D" path="res://assets/chips/chip_50.png" id="6_chip50"]
 [ext_resource type="Texture2D" path="res://assets/chips/chip_100.png" id="7_chip100"]
 [ext_resource type="Texture2D" path="res://assets/chips/chip_500.png" id="8_chip500"]
+[ext_resource type="Theme" path="res://assets/theme/casino_theme.tres" id="9_theme"]
+[ext_resource type="Shader" path="res://shaders/casino_vignette.gdshader" id="10_vignette"]
+[ext_resource type="Shader" path="res://shaders/gold_shimmer.gdshader" id="11_shimmer"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_table_light"]
+shader = ExtResource("10_vignette")
+shader_parameter/vignette_intensity = 0.56
+shader_parameter/vignette_softness = 0.62
+shader_parameter/warm_lamp_tint = Color(1, 0.92, 0.72, 0.08)
+shader_parameter/lamp_center = Vector2(0.5, 0.28)
+shader_parameter/base_dim = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_brand_shimmer"]
+shader = ExtResource("11_shimmer")
+shader_parameter/speed = 0.35
+shader_parameter/band_width = 0.12
+shader_parameter/shine_color = Color(1, 0.98, 0.85, 1)
+shader_parameter/shine_strength = 0.55
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
 bg_color = Color(0.05, 0.08, 0.07, 0.86)
@@ -38,6 +56,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("9_theme")
 script = ExtResource("1_maintable")
 
 [node name="TableBackground" type="TextureRect" parent="."]
@@ -51,7 +70,19 @@ texture = ExtResource("2_tablebg")
 expand_mode = 1
 stretch_mode = 6
 
+[node name="TableLightingOverlay" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_table_light")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
 [node name="TableBrandLabel" type="Label" parent="."]
+material = SubResource("ShaderMaterial_brand_shimmer")
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5

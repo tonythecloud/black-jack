@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://d3uyvvrprh3fs"]
+[gd_scene load_steps=12 format=3 uid="uid://d3uyvvrprh3fs"]
 
 [ext_resource type="Script" path="res://scripts/title/TitleScreen.cs" id="1_jkf8n"]
 [ext_resource type="Texture2D" uid="uid://bx7v44lviq43w" path="res://assets/table/table_bg.png" id="1_xnb6q"]
@@ -6,6 +6,24 @@
 [ext_resource type="PackedScene" path="res://scenes/title/JoinPanel.tscn" id="4_3763u"]
 [ext_resource type="PackedScene" uid="uid://dqg3xh3asmkft" path="res://scenes/title/SettingsPanel.tscn" id="4_kp48o"]
 [ext_resource type="PackedScene" uid="uid://n1y8y71m4cp" path="res://scenes/title/HowToPlayPanel.tscn" id="5_r5b5l"]
+[ext_resource type="Theme" path="res://assets/theme/casino_theme.tres" id="6_theme"]
+[ext_resource type="Shader" path="res://shaders/casino_vignette.gdshader" id="7_vignette"]
+[ext_resource type="Shader" path="res://shaders/gold_shimmer.gdshader" id="8_shimmer"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dim"]
+shader = ExtResource("7_vignette")
+shader_parameter/vignette_intensity = 0.68
+shader_parameter/vignette_softness = 0.58
+shader_parameter/warm_lamp_tint = Color(1, 0.91, 0.7, 0.08)
+shader_parameter/lamp_center = Vector2(0.5, 0.28)
+shader_parameter/base_dim = 0.32
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_title"]
+shader = ExtResource("8_shimmer")
+shader_parameter/speed = 0.42
+shader_parameter/band_width = 0.14
+shader_parameter/shine_color = Color(1, 0.98, 0.86, 1)
+shader_parameter/shine_strength = 0.72
 
 [node name="TitleScreen" type="Control"]
 layout_mode = 3
@@ -14,6 +32,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("6_theme")
 script = ExtResource("1_jkf8n")
 
 [node name="Background" type="TextureRect" parent="."]
@@ -25,16 +44,17 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("1_xnb6q")
 expand_mode = 1
-stretch_mode = 4
+stretch_mode = 6
 
 [node name="Dim" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_dim")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(1, 1, 1, 0.352941)
+color = Color(0.02, 0.05, 0.04, 1)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -46,56 +66,78 @@ grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 18
 
 [node name="Title" type="Label" parent="Center/VBox"]
+material = SubResource("ShaderMaterial_title")
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94902, 0.819608, 0.321569, 1)
+theme_override_colors/font_color = Color(0.968627, 0.835294, 0.345098, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.72)
+theme_override_colors/font_outline_color = Color(0.18, 0.12, 0.02, 0.9)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 4
+theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 64
 text = "SOCKET JACK 21"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.78, 0.48, 0.9)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.65)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 16
+text = "MULTIPLAYER BLACKJACK"
 horizontal_alignment = 1
 
 [node name="MainMenu" type="VBoxContainer" parent="Center/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
-theme_override_constants/separation = 10
+size_flags_horizontal = 4
+theme_override_constants/separation = 12
 
 [node name="PlayLocalButton" type="Button" parent="Center/VBox/MainMenu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Play Local"
+theme_override_font_sizes/font_size = 17
+text = "PLAY LOCAL"
 
 [node name="HostButton" type="Button" parent="Center/VBox/MainMenu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Host Game"
+theme_override_font_sizes/font_size = 17
+text = "HOST GAME"
 
 [node name="JoinButton" type="Button" parent="Center/VBox/MainMenu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Join Game"
+theme_override_font_sizes/font_size = 17
+text = "JOIN GAME"
 
 [node name="SettingsButton" type="Button" parent="Center/VBox/MainMenu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Settings"
+theme_override_font_sizes/font_size = 17
+text = "SETTINGS"
 
 [node name="HowToPlayButton" type="Button" parent="Center/VBox/MainMenu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "How to Play"
+theme_override_font_sizes/font_size = 17
+text = "HOW TO PLAY"
 
 [node name="QuitButton" type="Button" parent="Center/VBox/MainMenu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-text = "Quit"
+theme_override_font_sizes/font_size = 17
+text = "QUIT"
 
 [node name="HostPanel" parent="Center/VBox" instance=ExtResource("2_dwcm3")]
 unique_name_in_owner = true
