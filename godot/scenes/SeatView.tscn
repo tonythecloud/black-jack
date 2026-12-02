@@ -1,7 +1,7 @@
 [gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/SeatView.cs" id="1_seatview"]
-[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.otf" id="2_serif"]
+[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.ttf" id="2_serif"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_empty"]
 bg_color = Color(0.0235294, 0.0862745, 0.0588235, 0.72)

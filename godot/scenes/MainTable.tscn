@@ -11,7 +11,7 @@
 [ext_resource type="Theme" path="res://assets/theme/casino_theme.tres" id="9_theme"]
 [ext_resource type="Shader" path="res://shaders/casino_vignette.gdshader" id="10_vignette"]
 [ext_resource type="Shader" path="res://shaders/gold_shimmer.gdshader" id="11_shimmer"]
-[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.otf" id="12_serif"]
+[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.ttf" id="12_serif"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_table_light"]
 shader = ExtResource("10_vignette")

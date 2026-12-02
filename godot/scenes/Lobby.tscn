@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://bx7v44lviq43w" path="res://assets/table/table_bg.png" id="2_mobu8"]
 [ext_resource type="Theme" path="res://assets/theme/casino_theme.tres" id="3_theme"]
 [ext_resource type="Shader" path="res://shaders/casino_vignette.gdshader" id="4_vignette"]
-[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.otf" id="5_serif"]
+[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.ttf" id="5_serif"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lobby_dim"]
 shader = ExtResource("4_vignette")
