@@ -5,21 +5,23 @@ using Godot;
 namespace BlackjackGodot;
 
 /// <summary>
-/// Main 2D Socket Jack 21 table scene controller connecting Godot UI controls and the 5 SeatView nodes
-/// to the pure C# TableController (which wraps src/Datacomm/BlackJack.Core).
-/// Supports individual per-player views, gold occupied seats, looping casino lounge music, and SFX.
+/// Godot 4 C# root UI controller for Socket Jack 21.
+/// Supports:
+/// 1) Local hot-seat play (single device, 1..5 seats)
+/// 2) TCP Multiplayer Host (authoritative TableController bound to TcpSessionService)
+/// 3) TCP Multiplayer Client (renders live TableSnapshotDto updates and sends actions over TCP)
 /// </summary>
 public partial class MainTable : Control
 {
-    public const int HostViewIndex = -1;
+    private const int HostViewIndex = -1;
+    private const string TitleScenePath = "res://scenes/title/TitleScreen.tscn";
 
     private readonly TableController _controller = new();
     private readonly List<SeatView> _seatViews = [];
-
     private PackedScene _cardScene = null!;
     private AudioManager _audio = null!;
 
-    private Button _backToMenuButton = null!;
+    private Button? _backToMenuButton;
     private OptionButton _viewSelector = null!;
     private Button _musicToggleButton = null!;
     private Button _sfxToggleButton = null!;
@@ -33,7 +35,6 @@ public partial class MainTable : Control
     private HBoxContainer _roundOverControls = null!;
     private Label _selectedSeatLabel = null!;
     private Label _turnWaitLabel = null!;
-
     private Button _dealButton = null!;
     private Button _clearBetButton = null!;
     private Button _hitButton = null!;
@@ -48,6 +49,11 @@ public partial class MainTable : Control
     private Button _confirmJoinButton = null!;
     private Button _cancelJoinButton = null!;
 
+    private TcpSessionService? _network;
+    private bool _isNetworkHost;
+    private bool _isNetworkClient;
+    private TableSnapshotDto? _latestClientSnapshot;
+
     private int _viewedSeatIndex = 2;
     private int _selectedSeatForBet = 2;
     private int _pendingJoinSeat = -1;
@@ -56,10 +62,6 @@ public partial class MainTable : Control
     private TablePhase _lastPhase = TablePhase.Betting;
     private bool _updatingViewSelector;
 
-    /// <summary>
-    /// Seat index for the active individual player view (0..4), or HostViewIndex (-1) for full-table control.
-    /// A network client can call SetIndividualView(assignedSeatIndex) when connecting over TCP sockets.
-    /// </summary>
     public int ViewedSeatIndex => _viewedSeatIndex;
 
     public override void _Ready()
@@ -69,7 +71,7 @@ public partial class MainTable : Control
         _audio = new AudioManager { Name = "AudioManager" };
         AddChild(_audio);
 
-        _backToMenuButton = GetNode<Button>("TopBar/Margin/HBox/BackToMenuButton");
+        _backToMenuButton = GetNodeOrNull<Button>("TopBar/Margin/HBox/BackToMenuButton");
         _viewSelector = GetNode<OptionButton>("TopBar/Margin/HBox/ViewSelector");
         _musicToggleButton = GetNode<Button>("TopBar/Margin/HBox/MusicToggleButton");
         _sfxToggleButton = GetNode<Button>("TopBar/Margin/HBox/SfxToggleButton");
@@ -83,7 +85,6 @@ public partial class MainTable : Control
         _roundOverControls = GetNode<HBoxContainer>("ActionBar/Margin/HBox/RoundOverControls");
         _selectedSeatLabel = GetNode<Label>("ActionBar/Margin/HBox/BettingControls/SelectedSeatLabel");
         _turnWaitLabel = GetNode<Label>("ActionBar/Margin/HBox/TurnControls/TurnWaitLabel");
-
         _dealButton = GetNode<Button>("ActionBar/Margin/HBox/BettingControls/DealButton");
         _clearBetButton = GetNode<Button>("ActionBar/Margin/HBox/BettingControls/ClearBetButton");
         _hitButton = GetNode<Button>("ActionBar/Margin/HBox/TurnControls/HitButton");
@@ -98,48 +99,36 @@ public partial class MainTable : Control
         _confirmJoinButton = GetNode<Button>("JoinSeatModal/Margin/VBox/ButtonsRow/ConfirmButton");
         _cancelJoinButton = GetNode<Button>("JoinSeatModal/Margin/VBox/ButtonsRow/CancelButton");
 
-        // Bind the 5 seats arranged in the casino semicircle
-        Control seatsLayer = GetNode<Control>("SeatsLayer");
         for (int i = 0; i < TableController.SeatCount; i++)
         {
-            SeatView seatView = seatsLayer.GetNode<SeatView>($"Seat{i}");
-            seatView.Configure(i);
-            seatView.JoinRequested += OnSeatJoinRequested;
-            seatView.LeaveRequested += OnSeatLeaveRequested;
-            seatView.SeatSelected += OnSeatSelected;
-            _seatViews.Add(seatView);
+            SeatView seat = GetNode<SeatView>($"SeatsLayer/Seat{i}");
+            seat.Configure(i);
+            seat.JoinRequested += OnSeatJoinRequested;
+            seat.LeaveRequested += OnSeatLeaveRequested;
+            seat.SeatSelected += OnSeatSelected;
+            _seatViews.Add(seat);
         }
 
-        // Bind poker chip buttons
         BindChipButton("ActionBar/Margin/HBox/BettingControls/Chip10", 10);
         BindChipButton("ActionBar/Margin/HBox/BettingControls/Chip25", 25);
         BindChipButton("ActionBar/Margin/HBox/BettingControls/Chip50", 50);
         BindChipButton("ActionBar/Margin/HBox/BettingControls/Chip100", 100);
         BindChipButton("ActionBar/Margin/HBox/BettingControls/Chip500", 500);
 
+        if (_backToMenuButton is not null)
+        {
+            _backToMenuButton.Pressed += OnBackToMenuPressed;
+        }
         _viewSelector.ItemSelected += OnViewSelectorItemSelected;
-        _backToMenuButton.Pressed += OnBackToMenuPressed;
         _musicToggleButton.Pressed += OnMusicTogglePressed;
         _sfxToggleButton.Pressed += OnSfxTogglePressed;
 
-        _clearBetButton.Pressed += () =>
-        {
-            _audio.PlayClick();
-            _controller.ClearBet(GetControlledBetSeat());
-        };
-        _dealButton.Pressed += () =>
-        {
-            _audio.PlayCard();
-            _controller.StartRound();
-        };
+        _clearBetButton.Pressed += OnClearBetPressed;
+        _dealButton.Pressed += OnDealPressed;
         _hitButton.Pressed += OnHitPressed;
         _standButton.Pressed += OnStandPressed;
         _splitButton.Pressed += OnSplitPressed;
-        _nextRoundButton.Pressed += () =>
-        {
-            _audio.PlayClick();
-            _controller.ResetForNextRound();
-        };
+        _nextRoundButton.Pressed += OnNextRoundPressed;
 
         _confirmJoinButton.Pressed += OnConfirmJoinPressed;
         _cancelJoinButton.Pressed += () =>
@@ -147,23 +136,70 @@ public partial class MainTable : Control
             _audio.PlayClick();
             _joinModal.Visible = false;
         };
-        _nameInput.TextSubmitted += _ => OnConfirmJoinPressed();
 
         _controller.StateChanged += RefreshView;
 
-        // Pre-seat center seat (Seat 3 / index 2) and start in its individual player view
-        _controller.SitPlayer(2, "Jugador 1", TableController.DefaultStartingMoney);
-        _viewedSeatIndex = 2;
-        _selectedSeatForBet = 2;
-        RefreshView();
+        // Detect whether we entered from TCP Multiplayer (Host / Client) or Local Play
+        _network = GameSession.Instance?.Network;
+        _isNetworkHost = _network is not null && _network.IsHost;
+        _isNetworkClient = _network is not null && _network.IsClient;
+
+        if (_isNetworkHost && _network is not null)
+        {
+            _viewSelector.Visible = false;
+            _viewedSeatIndex = _network.LocalSeatIndex >= 0 ? _network.LocalSeatIndex : 0;
+            _selectedSeatForBet = _viewedSeatIndex;
+            _network.Disconnected += OnNetworkDisconnected;
+            _network.BindHostController(_controller);
+            RefreshView();
+        }
+        else if (_isNetworkClient && _network is not null)
+        {
+            _viewSelector.Visible = false;
+            _viewedSeatIndex = _network.LocalSeatIndex >= 0 ? _network.LocalSeatIndex : 0;
+            _selectedSeatForBet = _viewedSeatIndex;
+            _network.SnapshotReceived += OnSnapshotReceived;
+            _network.Disconnected += OnNetworkDisconnected;
+
+            if (_network.LatestSnapshot is not null)
+            {
+                OnSnapshotReceived(_network.LatestSnapshot);
+            }
+            else
+            {
+                _statusBanner.Text = "Conectado al Host. Esperando estado de la mesa...";
+                _dealButton.Visible = false;
+                _nextRoundButton.Visible = false;
+            }
+        }
+        else
+        {
+            // Local play mode
+            _controller.SitPlayer(2, "Jugador 1", 1000);
+            _viewedSeatIndex = HostViewIndex;
+            _selectedSeatForBet = 2;
+            RefreshView();
+        }
     }
 
-    /// <summary>
-    /// Switches the UI to an individual player's perspective (seatIndex 0..4) or HostViewIndex (-1).
-    /// </summary>
+    public override void _ExitTree()
+    {
+        _controller.StateChanged -= RefreshView;
+
+        if (_network is not null)
+        {
+            if (_isNetworkHost)
+            {
+                _network.UnbindHostController();
+            }
+            _network.SnapshotReceived -= OnSnapshotReceived;
+            _network.Disconnected -= OnNetworkDisconnected;
+        }
+    }
+
     public void SetIndividualView(int seatIndex)
     {
-        if (seatIndex >= 0 && seatIndex < TableController.SeatCount && _controller.Seats[seatIndex].IsOccupied)
+        if (seatIndex >= 0 && seatIndex < TableController.SeatCount)
         {
             _viewedSeatIndex = seatIndex;
             _selectedSeatForBet = seatIndex;
@@ -200,7 +236,15 @@ public partial class MainTable : Control
             t.TweenProperty(btn, "scale", new Vector2(1.10f, 1.10f), 0.10f)
                 .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
             _audio.PlayChip();
-            _controller.AddBetChip(GetControlledBetSeat(), chipValue);
+
+            if (_isNetworkClient && _network is not null)
+            {
+                _network.SendBetChip(chipValue);
+            }
+            else
+            {
+                _controller.AddBetChip(GetControlledBetSeat(), chipValue);
+            }
         };
     }
 
@@ -208,7 +252,46 @@ public partial class MainTable : Control
     {
         _audio.PlayClick();
         GameSession.Instance?.Leave();
-        GetTree().ChangeSceneToFile("res://scenes/title/TitleScreen.tscn");
+        GetTree().ChangeSceneToFile(TitleScenePath);
+    }
+
+    private void OnNetworkDisconnected(string reason)
+    {
+        GameSession.Instance?.Leave();
+        GetTree().ChangeSceneToFile(TitleScenePath);
+    }
+
+    private void OnClearBetPressed()
+    {
+        _audio.PlayClick();
+        if (_isNetworkClient && _network is not null)
+        {
+            _network.SendClearBet();
+        }
+        else
+        {
+            _controller.ClearBet(GetControlledBetSeat());
+        }
+    }
+
+    private void OnDealPressed()
+    {
+        if (_isNetworkClient)
+        {
+            return;
+        }
+        _audio.PlayCard();
+        _controller.StartRound();
+    }
+
+    private void OnNextRoundPressed()
+    {
+        if (_isNetworkClient)
+        {
+            return;
+        }
+        _audio.PlayClick();
+        _controller.ResetForNextRound();
     }
 
     private void OnMusicTogglePressed()
@@ -230,7 +313,7 @@ public partial class MainTable : Control
 
     private void OnViewSelectorItemSelected(long itemIndex)
     {
-        if (_updatingViewSelector)
+        if (_updatingViewSelector || _isNetworkHost || _isNetworkClient)
         {
             return;
         }
@@ -240,35 +323,13 @@ public partial class MainTable : Control
         SetIndividualView(seatId);
     }
 
-    private void OnHitPressed()
-    {
-        if (CanControlActiveTurn())
-        {
-            _audio.PlayCard();
-            _controller.Hit();
-        }
-    }
-
-    private void OnStandPressed()
-    {
-        if (CanControlActiveTurn())
-        {
-            _audio.PlayClick();
-            _controller.Stand();
-        }
-    }
-
-    private void OnSplitPressed()
-    {
-        if (CanControlActiveTurn())
-        {
-            _audio.PlayCard();
-            _controller.Split();
-        }
-    }
-
     private void OnSeatJoinRequested(int seatIndex)
     {
+        if (_isNetworkHost || _isNetworkClient)
+        {
+            return;
+        }
+
         if (_controller.Phase != TablePhase.Betting)
         {
             return;
@@ -278,10 +339,9 @@ public partial class MainTable : Control
         _pendingJoinSeat = seatIndex;
         _joinModalTitle.Text = $"Sentarse en Asiento {seatIndex + 1}";
         _nameInput.Text = $"Jugador {seatIndex + 1}";
-        _moneyInput.Value = TableController.DefaultStartingMoney;
+        _moneyInput.Value = 1000;
         _joinModal.Visible = true;
         _nameInput.GrabFocus();
-        _nameInput.SelectAll();
     }
 
     private void OnConfirmJoinPressed()
@@ -291,23 +351,33 @@ public partial class MainTable : Control
             return;
         }
 
-        string name = _nameInput.Text;
+        string name = _nameInput.Text.Trim();
         int money = (int)_moneyInput.Value;
+        _joinModal.Visible = false;
+
         if (_controller.SitPlayer(_pendingJoinSeat, name, money))
         {
             _audio.PlaySeatJoin();
-            _viewedSeatIndex = _pendingJoinSeat;
             _selectedSeatForBet = _pendingJoinSeat;
+            if (_viewedSeatIndex != HostViewIndex)
+            {
+                _viewedSeatIndex = _pendingJoinSeat;
+            }
+            RefreshView();
         }
 
         _pendingJoinSeat = -1;
-        _joinModal.Visible = false;
-        RefreshView();
     }
 
     private void OnSeatLeaveRequested(int seatIndex)
     {
-        if (_viewedSeatIndex != HostViewIndex && _viewedSeatIndex != seatIndex)
+        if (_isNetworkHost || _isNetworkClient)
+        {
+            OnBackToMenuPressed();
+            return;
+        }
+
+        if (_viewedSeatIndex != HostViewIndex && seatIndex != _viewedSeatIndex)
         {
             return;
         }
@@ -316,10 +386,8 @@ public partial class MainTable : Control
         _controller.LeaveSeat(seatIndex);
         if (_viewedSeatIndex == seatIndex)
         {
-            int nextOccupied = FindFirstOccupiedSeat();
-            _viewedSeatIndex = nextOccupied >= 0 ? nextOccupied : HostViewIndex;
+            _viewedSeatIndex = HostViewIndex;
         }
-
         if (_selectedSeatForBet == seatIndex)
         {
             _selectedSeatForBet = FindFirstOccupiedSeat();
@@ -329,40 +397,314 @@ public partial class MainTable : Control
 
     private void OnSeatSelected(int seatIndex)
     {
-        if (_controller.Phase != TablePhase.Betting)
+        if (_isNetworkHost || _isNetworkClient)
         {
             return;
         }
 
-        // In individual player view, players can only bet on their own seat
-        if (_viewedSeatIndex != HostViewIndex && seatIndex != _viewedSeatIndex)
+        if (_controller.Phase == TablePhase.Betting && _controller.Seats[seatIndex].IsOccupied)
         {
-            return;
-        }
+            if (_viewedSeatIndex != HostViewIndex && seatIndex != _viewedSeatIndex)
+            {
+                return;
+            }
 
-        if (_controller.Seats[seatIndex].IsOccupied)
-        {
             _audio.PlayClick();
             _selectedSeatForBet = seatIndex;
             RefreshView();
         }
     }
 
+    private void OnHitPressed()
+    {
+        if (_isNetworkClient && _network is not null)
+        {
+            _audio.PlayCard();
+            _network.SendHit();
+            return;
+        }
+
+        if (!CanControlActiveTurn())
+        {
+            return;
+        }
+
+        _audio.PlayCard();
+        _controller.Hit();
+    }
+
+    private void OnStandPressed()
+    {
+        if (_isNetworkClient && _network is not null)
+        {
+            _audio.PlayClick();
+            _network.SendStand();
+            return;
+        }
+
+        if (!CanControlActiveTurn())
+        {
+            return;
+        }
+
+        _audio.PlayClick();
+        _controller.Stand();
+    }
+
+    private void OnSplitPressed()
+    {
+        if (_isNetworkClient && _network is not null)
+        {
+            _audio.PlayCard();
+            _network.SendSplit();
+            return;
+        }
+
+        if (!CanControlActiveTurn())
+        {
+            return;
+        }
+
+        _audio.PlayCard();
+        _controller.Split();
+    }
+
+    private int GetControlledBetSeat()
+    {
+        return _viewedSeatIndex != HostViewIndex ? _viewedSeatIndex : _selectedSeatForBet;
+    }
+
+    private bool CanControlActiveTurn()
+    {
+        if (_controller.Phase != TablePhase.PlayerTurns)
+        {
+            return false;
+        }
+
+        return _viewedSeatIndex == HostViewIndex || _controller.ActiveSeatIndex == _viewedSeatIndex;
+    }
+
+    private int FindFirstOccupiedSeat()
+    {
+        for (int i = 0; i < _controller.Seats.Count; i++)
+        {
+            if (_controller.Seats[i].IsOccupied)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    // =========================================================================
+    // CLIENT NETWORK RENDERING (renders TableSnapshotDto received from Host)
+    // =========================================================================
+    private void OnSnapshotReceived(TableSnapshotDto snapshot)
+    {
+        _latestClientSnapshot = snapshot;
+
+        if (_lastPhase != TablePhase.RoundOver && snapshot.Phase == TablePhase.RoundOver)
+        {
+            PlaySnapshotOutcomeSfx(snapshot);
+        }
+        _lastPhase = snapshot.Phase;
+
+        _statusBanner.Text = snapshot.StatusMessage;
+        _deckCountLabel.Text = $"Mazo: {snapshot.DeckCount} cartas";
+
+        RenderDealerFromDto(snapshot.DealerCards, snapshot.Phase, snapshot.DealerHoleCardHidden);
+
+        for (int i = 0; i < _seatViews.Count; i++)
+        {
+            SeatSnapshotDto? dto = i < snapshot.Seats.Count ? snapshot.Seats[i] : null;
+            TableSeatState seatState = ConvertDtoToSeatState(i, dto);
+
+            bool isActiveTurn = snapshot.Phase == TablePhase.PlayerTurns && snapshot.ActiveSeatIndex == i;
+            bool isSelectedForBet = snapshot.Phase == TablePhase.Betting && _viewedSeatIndex == i;
+            bool isLocalPlayer = _viewedSeatIndex == i;
+            bool canControlSeat = isLocalPlayer;
+
+            _seatViews[i].Render(seatState, snapshot.Phase, isActiveTurn, isSelectedForBet, isLocalPlayer, canControlSeat);
+        }
+
+        UpdateClientActionBar(snapshot);
+    }
+
+    private TableSeatState ConvertDtoToSeatState(int seatIndex, SeatSnapshotDto? dto)
+    {
+        TableSeatState seat = new(seatIndex);
+        if (dto is null || !dto.IsOccupied)
+        {
+            return seat;
+        }
+
+        seat.Player = new Player(dto.PlayerName, dto.Money);
+        seat.IsRemote = seatIndex != _viewedSeatIndex;
+        seat.PendingBet = dto.PendingBet;
+        seat.ActiveHandIndex = dto.ActiveHandIndex;
+        seat.IsParticipatingInRound = dto.IsParticipatingInRound;
+
+        foreach (List<CardDto> cardList in dto.Hands)
+        {
+            Hand hand = new();
+            foreach (CardDto c in cardList)
+            {
+                hand.Cards.Add(new Card(c.Suit, c.Rank));
+            }
+            seat.Hands.Add(hand);
+        }
+
+        seat.HandBets.AddRange(dto.HandBets);
+
+        foreach (OutcomeDto? o in dto.HandOutcomes)
+        {
+            seat.HandOutcomes.Add(o is null
+                ? null
+                : new RoundSettlement(o.Outcome, o.Payout, o.Label));
+        }
+
+        return seat;
+    }
+
+    private void RenderDealerFromDto(List<CardDto> dealerCards, TablePhase phase, bool holeCardHidden)
+    {
+        foreach (Node child in _dealerCardsArea.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        if (phase == TablePhase.Betting || dealerCards.Count == 0)
+        {
+            _dealerScoreLabel.Text = "DEALER";
+            _lastDealerCardCount = 0;
+            _wasDealerHoleCardHidden = false;
+            return;
+        }
+
+        Hand tempHand = new();
+        foreach (CardDto dto in dealerCards)
+        {
+            tempHand.Cards.Add(new Card(dto.Suit, dto.Rank));
+        }
+
+        if (holeCardHidden && tempHand.Cards.Count >= 1)
+        {
+            _dealerScoreLabel.Text = $"DEALER — Muestra: {tempHand.Cards[0].GetBlackjackValue()}";
+        }
+        else
+        {
+            _dealerScoreLabel.Text = $"DEALER — Total: {tempHand.GetBlackJackValue()}";
+        }
+
+        RenderDealerCardsVisual(tempHand, holeCardHidden);
+    }
+
+    private void UpdateClientActionBar(TableSnapshotDto snapshot)
+    {
+        _bettingControls.Visible = snapshot.Phase == TablePhase.Betting;
+        _turnControls.Visible = snapshot.Phase == TablePhase.PlayerTurns;
+        _roundOverControls.Visible = snapshot.Phase == TablePhase.RoundOver;
+
+        SeatSnapshotDto? mySeat = _viewedSeatIndex >= 0 && _viewedSeatIndex < snapshot.Seats.Count
+            ? snapshot.Seats[_viewedSeatIndex]
+            : null;
+
+        if (snapshot.Phase == TablePhase.Betting)
+        {
+            _dealButton.Visible = false;
+            if (mySeat is not null && mySeat.IsOccupied)
+            {
+                _selectedSeatLabel.Text = $"Tu apuesta: {mySeat.PlayerName} (Asiento {_viewedSeatIndex + 1})";
+                _clearBetButton.Disabled = mySeat.PendingBet <= 0;
+            }
+            else
+            {
+                _selectedSeatLabel.Text = "Esperando asiento del Host...";
+                _clearBetButton.Disabled = true;
+            }
+        }
+        else if (snapshot.Phase == TablePhase.PlayerTurns)
+        {
+            bool myTurn = snapshot.ActiveSeatIndex == _viewedSeatIndex;
+            _hitButton.Visible = myTurn;
+            _standButton.Visible = myTurn;
+            _splitButton.Visible = myTurn;
+            _turnWaitLabel.Visible = !myTurn;
+
+            if (myTurn)
+            {
+                _splitButton.Disabled = !snapshot.CanSplitActiveHand;
+            }
+            else
+            {
+                string activeName = snapshot.ActiveSeatIndex >= 0 && snapshot.ActiveSeatIndex < snapshot.Seats.Count
+                    ? snapshot.Seats[snapshot.ActiveSeatIndex].PlayerName
+                    : "otro jugador";
+                _turnWaitLabel.Text = $"Esperando turno de {activeName}...";
+            }
+        }
+        else if (snapshot.Phase == TablePhase.RoundOver)
+        {
+            _nextRoundButton.Visible = false;
+        }
+    }
+
+    private void PlaySnapshotOutcomeSfx(TableSnapshotDto snapshot)
+    {
+        if (_viewedSeatIndex < 0 || _viewedSeatIndex >= snapshot.Seats.Count)
+        {
+            return;
+        }
+
+        SeatSnapshotDto seat = snapshot.Seats[_viewedSeatIndex];
+        if (!seat.IsParticipatingInRound)
+        {
+            return;
+        }
+
+        bool hasBlackjack = false, hasWin = false, hasPush = false, hasAny = false;
+        foreach (OutcomeDto? o in seat.HandOutcomes)
+        {
+            if (o is null) continue;
+            hasAny = true;
+            if (o.Outcome == HandOutcome.NaturalBlackjack) hasBlackjack = true;
+            else if (o.Outcome == HandOutcome.Win) hasWin = true;
+            else if (o.Outcome == HandOutcome.Push) hasPush = true;
+        }
+
+        if (!hasAny) return;
+        if (hasBlackjack) _audio.PlayBlackjack();
+        else if (hasWin) _audio.PlayWin();
+        else if (hasPush) _audio.PlayPush();
+        else _audio.PlayLose();
+    }
+
+    // =========================================================================
+    // HOST / LOCAL RENDERING (renders local TableController)
+    // =========================================================================
     private void RefreshView()
     {
-        if (_controller.Phase == TablePhase.RoundOver && _lastPhase != TablePhase.RoundOver)
+        if (_isNetworkClient)
+        {
+            if (_latestClientSnapshot is not null)
+            {
+                OnSnapshotReceived(_latestClientSnapshot);
+            }
+            return;
+        }
+
+        if (_lastPhase != TablePhase.RoundOver && _controller.Phase == TablePhase.RoundOver)
         {
             PlayRoundOutcomeSfx();
         }
         _lastPhase = _controller.Phase;
 
-        if (_viewedSeatIndex >= 0 && !_controller.Seats[_viewedSeatIndex].IsOccupied)
+        if (!_isNetworkHost && _viewedSeatIndex != HostViewIndex && !_controller.Seats[_viewedSeatIndex].IsOccupied)
         {
-            int nextOccupied = FindFirstOccupiedSeat();
-            _viewedSeatIndex = nextOccupied >= 0 ? nextOccupied : HostViewIndex;
+            _viewedSeatIndex = HostViewIndex;
         }
 
-        if (_viewedSeatIndex >= 0)
+        if (_viewedSeatIndex != HostViewIndex)
         {
             _selectedSeatForBet = _viewedSeatIndex;
         }
@@ -371,7 +713,11 @@ public partial class MainTable : Control
             _selectedSeatForBet = FindFirstOccupiedSeat();
         }
 
-        SyncViewSelector();
+        if (!_isNetworkHost)
+        {
+            SyncViewSelector();
+        }
+
         _statusBanner.Text = _controller.StatusMessage;
         _deckCountLabel.Text = $"Mazo: {_controller.Deck.Cards.Count} cartas";
 
@@ -382,7 +728,9 @@ public partial class MainTable : Control
             bool isActiveTurn = _controller.Phase == TablePhase.PlayerTurns && _controller.ActiveSeatIndex == i;
             bool isSelectedForBet = _controller.Phase == TablePhase.Betting && _selectedSeatForBet == i;
             bool isLocalPlayer = _viewedSeatIndex == i;
-            bool canControlSeat = _viewedSeatIndex == HostViewIndex || isLocalPlayer;
+            bool canControlSeat = _isNetworkHost
+                ? isLocalPlayer
+                : (_viewedSeatIndex == HostViewIndex || isLocalPlayer);
             _seatViews[i].Render(_controller.Seats[i], _controller.Phase, isActiveTurn, isSelectedForBet, isLocalPlayer, canControlSeat);
         }
 
@@ -407,10 +755,15 @@ public partial class MainTable : Control
                 continue;
             }
 
-            foreach (RoundSettlement settlement in seat.HandOutcomes)
+            foreach (RoundSettlement? settlement in seat.HandOutcomes)
             {
+                if (!settlement.HasValue)
+                {
+                    continue;
+                }
+
                 hasAnyOutcome = true;
-                switch (settlement.Outcome)
+                switch (settlement.Value.Outcome)
                 {
                     case HandOutcome.NaturalBlackjack:
                         hasBlackjack = true;
@@ -430,22 +783,10 @@ public partial class MainTable : Control
             return;
         }
 
-        if (hasBlackjack)
-        {
-            _audio.PlayBlackjack();
-        }
-        else if (hasWin)
-        {
-            _audio.PlayWin();
-        }
-        else if (hasPush)
-        {
-            _audio.PlayPush();
-        }
-        else
-        {
-            _audio.PlayLose();
-        }
+        if (hasBlackjack) _audio.PlayBlackjack();
+        else if (hasWin) _audio.PlayWin();
+        else if (hasPush) _audio.PlayPush();
+        else _audio.PlayLose();
     }
 
     private void SyncViewSelector()
@@ -497,6 +838,11 @@ public partial class MainTable : Control
             _dealerScoreLabel.Text = $"DEALER — Total: {dealerHand.GetBlackJackValue()}";
         }
 
+        RenderDealerCardsVisual(dealerHand, _controller.DealerHoleCardHidden);
+    }
+
+    private void RenderDealerCardsVisual(Hand dealerHand, bool holeCardHidden)
+    {
         float cardW = 84f;
         float cardH = cardW * (224f / 160f);
         float step = 34f;
@@ -505,11 +851,11 @@ public partial class MainTable : Control
         float startX = Math.Max(0f, (areaW - totalW) * 0.5f);
 
         bool animateNewest = dealerHand.Cards.Count > _lastDealerCardCount;
-        bool holeJustRevealed = _wasDealerHoleCardHidden && !_controller.DealerHoleCardHidden;
+        bool holeJustRevealed = _wasDealerHoleCardHidden && !holeCardHidden;
 
         for (int i = 0; i < dealerHand.Cards.Count; i++)
         {
-            bool hideCard = _controller.DealerHoleCardHidden && i == 1;
+            bool hideCard = holeCardHidden && i == 1;
             CardView cardView = _cardScene.Instantiate<CardView>();
             cardView.CustomMinimumSize = new Vector2(cardW, cardH);
             cardView.Size = new Vector2(cardW, cardH);
@@ -531,7 +877,7 @@ public partial class MainTable : Control
         }
 
         _lastDealerCardCount = dealerHand.Cards.Count;
-        _wasDealerHoleCardHidden = _controller.DealerHoleCardHidden;
+        _wasDealerHoleCardHidden = holeCardHidden;
     }
 
     private void UpdateActionBar()
@@ -542,6 +888,7 @@ public partial class MainTable : Control
 
         if (_controller.Phase == TablePhase.Betting)
         {
+            _dealButton.Visible = true;
             int betSeat = GetControlledBetSeat();
             if (betSeat >= 0 && _controller.Seats[betSeat].Player is Player selectedPlayer)
             {
@@ -569,41 +916,15 @@ public partial class MainTable : Control
             {
                 _splitButton.Disabled = !_controller.CanSplitActiveHand();
             }
-            else if (_controller.ActiveSeatIndex >= 0 && _controller.Seats[_controller.ActiveSeatIndex].Player is Player activePlayer)
-            {
-                _turnWaitLabel.Text = $"Esperando turno de {activePlayer.Name} (Asiento {_controller.ActiveSeatIndex + 1})...";
-            }
             else
             {
-                _turnWaitLabel.Text = "Esperando el turno de otro jugador...";
+                string activeName = (_controller.ActiveSeatIndex >= 0 && _controller.ActiveSeatIndex < _controller.Seats.Count ? _controller.Seats[_controller.ActiveSeatIndex].Player?.Name : null) ?? "otro jugador";
+                _turnWaitLabel.Text = $"Esperando turno de {activeName}...";
             }
         }
-    }
-
-    private int GetControlledBetSeat()
-    {
-        return _viewedSeatIndex >= 0 ? _viewedSeatIndex : _selectedSeatForBet;
-    }
-
-    private bool CanControlActiveTurn()
-    {
-        if (_controller.Phase != TablePhase.PlayerTurns)
+        else if (_controller.Phase == TablePhase.RoundOver)
         {
-            return false;
+            _nextRoundButton.Visible = true;
         }
-
-        return _viewedSeatIndex == HostViewIndex || _controller.ActiveSeatIndex == _viewedSeatIndex;
-    }
-
-    private int FindFirstOccupiedSeat()
-    {
-        for (int i = 0; i < _controller.Seats.Count; i++)
-        {
-            if (_controller.Seats[i].IsOccupied)
-            {
-                return i;
-            }
-        }
-        return -1;
     }
 }
