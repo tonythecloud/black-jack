@@ -19,6 +19,7 @@ public partial class MainTable : Control
     private PackedScene _cardScene = null!;
     private AudioManager _audio = null!;
 
+    private Button _backToMenuButton = null!;
     private OptionButton _viewSelector = null!;
     private Button _musicToggleButton = null!;
     private Button _sfxToggleButton = null!;
@@ -68,6 +69,7 @@ public partial class MainTable : Control
         _audio = new AudioManager { Name = "AudioManager" };
         AddChild(_audio);
 
+        _backToMenuButton = GetNode<Button>("TopBar/Margin/HBox/BackToMenuButton");
         _viewSelector = GetNode<OptionButton>("TopBar/Margin/HBox/ViewSelector");
         _musicToggleButton = GetNode<Button>("TopBar/Margin/HBox/MusicToggleButton");
         _sfxToggleButton = GetNode<Button>("TopBar/Margin/HBox/SfxToggleButton");
@@ -116,6 +118,7 @@ public partial class MainTable : Control
         BindChipButton("ActionBar/Margin/HBox/BettingControls/Chip500", 500);
 
         _viewSelector.ItemSelected += OnViewSelectorItemSelected;
+        _backToMenuButton.Pressed += OnBackToMenuPressed;
         _musicToggleButton.Pressed += OnMusicTogglePressed;
         _sfxToggleButton.Pressed += OnSfxTogglePressed;
 
@@ -199,6 +202,13 @@ public partial class MainTable : Control
             _audio.PlayChip();
             _controller.AddBetChip(GetControlledBetSeat(), chipValue);
         };
+    }
+
+    private void OnBackToMenuPressed()
+    {
+        _audio.PlayClick();
+        GameSession.Instance?.Leave();
+        GetTree().ChangeSceneToFile("res://scenes/title/TitleScreen.tscn");
     }
 
     private void OnMusicTogglePressed()

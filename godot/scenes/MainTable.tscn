@@ -120,6 +120,13 @@ theme_override_constants/margin_right = 16
 layout_mode = 2
 theme_override_constants/separation = 10
 
+[node name="BackToMenuButton" type="Button" parent="TopBar/Margin/HBox"]
+custom_minimum_size = Vector2(92, 30)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Volver al menú principal"
+theme_override_font_sizes/font_size = 12
+text = "← Menú"
 [node name="TitleLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.80, 0.28, 1)
