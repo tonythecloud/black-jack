@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3 uid="uid://c0f1g84f7k8mx"]
+[gd_scene load_steps=7 format=3 uid="uid://c0f1g84f7k8mx"]
 
 [ext_resource type="Script" path="res://scripts/title/Lobby.cs" id="1_urjgw"]
 [ext_resource type="Texture2D" uid="uid://bx7v44lviq43w" path="res://assets/table/table_bg.png" id="2_mobu8"]
 [ext_resource type="Theme" path="res://assets/theme/casino_theme.tres" id="3_theme"]
 [ext_resource type="Shader" path="res://shaders/casino_vignette.gdshader" id="4_vignette"]
+[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.otf" id="5_serif"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lobby_dim"]
 shader = ExtResource("4_vignette")
@@ -72,7 +73,8 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.968627, 0.835294, 0.345098, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
 theme_override_constants/shadow_offset_y = 3
-theme_override_font_sizes/font_size = 40
+theme_override_fonts/font = ExtResource("5_serif")
+theme_override_font_sizes/font_size = 42
 text = "LOBBY"
 horizontal_alignment = 1
 

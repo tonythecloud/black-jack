@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/MainTable.cs" id="1_maintable"]
 [ext_resource type="Texture2D" path="res://assets/table/table_bg.png" id="2_tablebg"]
@@ -11,12 +11,13 @@
 [ext_resource type="Theme" path="res://assets/theme/casino_theme.tres" id="9_theme"]
 [ext_resource type="Shader" path="res://shaders/casino_vignette.gdshader" id="10_vignette"]
 [ext_resource type="Shader" path="res://shaders/gold_shimmer.gdshader" id="11_shimmer"]
+[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.otf" id="12_serif"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_table_light"]
 shader = ExtResource("10_vignette")
-shader_parameter/vignette_intensity = 0.56
+shader_parameter/vignette_intensity = 0.25
 shader_parameter/vignette_softness = 0.62
-shader_parameter/warm_lamp_tint = Color(1, 0.92, 0.72, 0.08)
+shader_parameter/warm_lamp_tint = Color(1, 0.92, 0.72, 0.04)
 shader_parameter/lamp_center = Vector2(0.5, 0.28)
 shader_parameter/base_dim = 0.0
 
@@ -96,7 +97,8 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.32, 0.78)
 theme_override_colors/font_outline_color = Color(0.03, 0.10, 0.06, 0.75)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 24
+theme_override_fonts/font = ExtResource("12_serif")
+theme_override_font_sizes/font_size = 28
 text = "SOCKET JACK 21"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -121,7 +123,8 @@ theme_override_constants/separation = 10
 [node name="TitleLabel" type="Label" parent="TopBar/Margin/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.80, 0.28, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_fonts/font = ExtResource("12_serif")
+theme_override_font_sizes/font_size = 20
 text = "SOCKET JACK 21"
 
 [node name="ViewSelector" type="OptionButton" parent="TopBar/Margin/HBox"]
@@ -185,7 +188,10 @@ theme_override_constants/separation = 6
 [node name="DealerScoreLabel" type="Label" parent="DealerArea/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.85, 0.45, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_fonts/font = ExtResource("12_serif")
+theme_override_colors/font_outline_color = Color(0.05, 0.04, 0.02, 0.95)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
 text = "DEALER"
 horizontal_alignment = 1
 

@@ -1,42 +1,140 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/SeatView.cs" id="1_seatview"]
+[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.otf" id="2_serif"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_empty"]
-bg_color = Color(0.03, 0.14, 0.09, 0.52)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.83, 0.69, 0.22, 0.65)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+bg_color = Color(0.0235294, 0.0862745, 0.0588235, 0.72)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.85, 0.70, 0.26, 0.78)
+corner_radius_top_left = 62
+corner_radius_top_right = 62
+corner_radius_bottom_right = 62
+corner_radius_bottom_left = 62
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_empty_hover"]
-bg_color = Color(0.07, 0.26, 0.17, 0.78)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.96, 0.82, 0.30, 0.95)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+bg_color = Color(0.0627451, 0.196078, 0.133333, 0.90)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.89, 0.42, 1)
+corner_radius_top_left = 62
+corner_radius_top_right = 62
+corner_radius_bottom_right = 62
+corner_radius_bottom_left = 62
+shadow_color = Color(0.98, 0.82, 0.25, 0.45)
+shadow_size = 14
+shadow_offset = Vector2(0, 3)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_occupied"]
-bg_color = Color(0.03, 0.08, 0.06, 0.84)
+bg_color = Color(0.027451, 0.0666667, 0.054902, 0.84)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.98, 0.82, 0.24, 0.95)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+border_color = Color(0.88, 0.74, 0.28, 0.9)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0, 0, 0, 0.52)
+shadow_size = 10
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_header"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+bg_color = Color(0.0156863, 0.0392157, 0.0313726, 0.92)
+border_width_bottom = 1
+border_color = Color(0.85, 0.70, 0.26, 0.48)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_avatar"]
+bg_color = Color(0.14, 0.11, 0.04, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.80, 0.30, 0.9)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_leave_normal"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+bg_color = Color(0.32, 0.06, 0.08, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.65, 0.45, 0.75)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_leave_hover"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+bg_color = Color(0.58, 0.10, 0.12, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.85, 0.5, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bet_ring"]
+bg_color = Color(0.0156863, 0.0588235, 0.0431373, 0.76)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.88, 0.73, 0.28, 0.62)
+corner_radius_top_left = 48
+corner_radius_top_right = 48
+corner_radius_bottom_right = 48
+corner_radius_bottom_left = 48
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_status_pill"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.0156863, 0.0431373, 0.0352941, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.72, 0.28, 0.45)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [sub_resource type="Gradient" id="Gradient_win_gold"]
 colors = PackedColorArray(1, 0.96, 0.68, 1, 0.96, 0.78, 0.22, 0.9, 1, 0.84, 0.28, 0)
@@ -56,18 +154,20 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -84.0
-offset_top = -42.0
-offset_right = 84.0
-offset_bottom = 42.0
+offset_left = -62.0
+offset_top = -62.0
+offset_right = 62.0
+offset_bottom = 62.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.95, 0.89, 0.68, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.96, 0.88, 0.62, 1)
+theme_override_fonts/font = ExtResource("2_serif")
+theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_empty")
 theme_override_styles/hover = SubResource("StyleBoxFlat_empty_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_empty_hover")
-text = "+ Sentarse
+text = "♠
++ Sentarse
 Asiento 1"
 
 [node name="OccupiedPanel" type="PanelContainer" parent="."]
@@ -82,42 +182,62 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_occupied")
 
 [node name="Margin" type="MarginContainer" parent="OccupiedPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
+theme_override_constants/margin_left = 8
 theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 10
+theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 8
 
 [node name="VBox" type="VBoxContainer" parent="OccupiedPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 
-[node name="HeaderRow" type="HBoxContainer" parent="OccupiedPanel/Margin/VBox"]
+[node name="HeaderPanel" type="PanelContainer" parent="OccupiedPanel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_header")
+
+[node name="HeaderRow" type="HBoxContainer" parent="OccupiedPanel/Margin/VBox/HeaderPanel"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="NameLabel" type="Label" parent="OccupiedPanel/Margin/VBox/HeaderRow"]
+[node name="AvatarBadge" type="PanelContainer" parent="OccupiedPanel/Margin/VBox/HeaderPanel/HeaderRow"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_avatar")
+
+[node name="Emblem" type="Label" parent="OccupiedPanel/Margin/VBox/HeaderPanel/HeaderRow/AvatarBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.34, 1)
+theme_override_font_sizes/font_size = 12
+text = "♠"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NameLabel" type="Label" parent="OccupiedPanel/Margin/VBox/HeaderPanel/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.98, 0.92, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.08, 0, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.98, 0.96, 0.90, 1)
+theme_override_font_sizes/font_size = 13
 text = "Jugador 1"
 text_overrun_behavior = 3
 
-[node name="MoneyLabel" type="Label" parent="OccupiedPanel/Margin/VBox/HeaderRow"]
+[node name="MoneyLabel" type="Label" parent="OccupiedPanel/Margin/VBox/HeaderPanel/HeaderRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 1, 0.76, 1)
-theme_override_colors/font_outline_color = Color(0.08, 0.14, 0.04, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.62, 0.98, 0.68, 1)
+theme_override_font_sizes/font_size = 13
 text = "$1000"
 
-[node name="LeaveButton" type="Button" parent="OccupiedPanel/Margin/VBox/HeaderRow"]
-custom_minimum_size = Vector2(24, 24)
+[node name="LeaveButton" type="Button" parent="OccupiedPanel/Margin/VBox/HeaderPanel/HeaderRow"]
+custom_minimum_size = Vector2(22, 22)
 layout_mode = 2
+size_flags_vertical = 4
 tooltip_text = "Dejar asiento"
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_leave_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_leave_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_leave_hover")
 text = "X"
 
 [node name="BetRow" type="HBoxContainer" parent="OccupiedPanel/Margin/VBox"]
@@ -126,25 +246,76 @@ layout_mode = 2
 [node name="BetLabel" type="Label" parent="OccupiedPanel/Margin/VBox/BetRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.97, 0.84, 1)
-theme_override_colors/font_outline_color = Color(0.14, 0.09, 0, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.96, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 12
 text = "Sin apuesta"
 horizontal_alignment = 1
 
-[node name="CardsArea" type="Control" parent="OccupiedPanel/Margin/VBox"]
+[node name="CenterZone" type="Control" parent="OccupiedPanel/Margin/VBox"]
 custom_minimum_size = Vector2(200, 128)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="StatusLabel" type="Label" parent="OccupiedPanel/Margin/VBox"]
+[node name="BetSpot" type="PanelContainer" parent="OccupiedPanel/Margin/VBox/CenterZone"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -48.0
+offset_right = 48.0
+offset_bottom = 48.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bet_ring")
+
+[node name="BetSpotVBox" type="VBoxContainer" parent="OccupiedPanel/Margin/VBox/CenterZone/BetSpot"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.98, 0.9, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.08, 0, 0.95)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 13
+alignment = 1
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="ChipIcon" type="TextureRect" parent="OccupiedPanel/Margin/VBox/CenterZone/BetSpot/BetSpotVBox"]
+visible = false
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BetSpotText" type="Label" parent="OccupiedPanel/Margin/VBox/CenterZone/BetSpot/BetSpotVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.82, 0.42, 0.85)
+theme_override_fonts/font = ExtResource("2_serif")
+theme_override_font_sizes/font_size = 12
+text = "♠
+APOSTAR"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CardsArea" type="Control" parent="OccupiedPanel/Margin/VBox/CenterZone"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StatusBadge" type="PanelContainer" parent="OccupiedPanel/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_status_pill")
+
+[node name="StatusLabel" type="Label" parent="OccupiedPanel/Margin/VBox/StatusBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 12
 text = "Coloca fichas abajo"
 horizontal_alignment = 1
 autowrap_mode = 2

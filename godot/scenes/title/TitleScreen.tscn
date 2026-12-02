@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://d3uyvvrprh3fs"]
+[gd_scene load_steps=13 format=3 uid="uid://d3uyvvrprh3fs"]
 
 [ext_resource type="Script" path="res://scripts/title/TitleScreen.cs" id="1_jkf8n"]
 [ext_resource type="Texture2D" uid="uid://bx7v44lviq43w" path="res://assets/table/table_bg.png" id="1_xnb6q"]
@@ -9,6 +9,7 @@
 [ext_resource type="Theme" path="res://assets/theme/casino_theme.tres" id="6_theme"]
 [ext_resource type="Shader" path="res://shaders/casino_vignette.gdshader" id="7_vignette"]
 [ext_resource type="Shader" path="res://shaders/gold_shimmer.gdshader" id="8_shimmer"]
+[ext_resource type="FontFile" path="res://assets/fonts/casino_serif.otf" id="9_serif"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_dim"]
 shader = ExtResource("7_vignette")
@@ -77,7 +78,8 @@ theme_override_colors/font_outline_color = Color(0.18, 0.12, 0.02, 0.9)
 theme_override_constants/shadow_offset_x = 0
 theme_override_constants/shadow_offset_y = 4
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 64
+theme_override_fonts/font = ExtResource("9_serif")
+theme_override_font_sizes/font_size = 66
 text = "SOCKET JACK 21"
 horizontal_alignment = 1
 
@@ -86,7 +88,8 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.88, 0.78, 0.48, 0.9)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.65)
 theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 16
+theme_override_fonts/font = ExtResource("9_serif")
+theme_override_font_sizes/font_size = 18
 text = "MULTIPLAYER BLACKJACK"
 horizontal_alignment = 1
 
